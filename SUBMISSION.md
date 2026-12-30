@@ -43,7 +43,7 @@ What is not finished: no browser wallet signing (the local engine holds the Test
 
 ## Links to attach
 
-- Repo: `<public GitHub URL — add after pushing>`
+- Repo: https://github.com/vi5hnuraj/BOUND
 - Contract: https://stellar.expert/explorer/testnet/contract/CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2
 - Agent mandate contract: https://stellar.expert/explorer/testnet/contract/CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27
 - Job 5 create-via-mandate tx: https://stellar.expert/explorer/testnet/tx/aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961
