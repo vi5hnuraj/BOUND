@@ -1,0 +1,27 @@
+{"at":"2026-12-28T20:22:43.366Z","jobId":1,"actor":"buyer","action":"job created","tx":"0944e5aaa0d2a81f23f60816ef9438fb2ea908da3d3d29330ef23c0c9023f6fd"}
+{"at":"2026-12-28T20:22:47.745Z","jobId":1,"actor":"buyer","action":"funded 5.00 USDC into escrow","tx":"b72f089b53e949c178e73dd8ae7c862eb2f7f3d14c570b784f383e4a2e126f6f"}
+{"at":"2026-12-28T20:22:52.172Z","jobId":1,"actor":"seller","action":"delivered translated labels","tx":"187d4d0bef59211b87d4ffb0344828a53560ebe98f62604a4c6f3e4eb4b2c8a9"}
+{"at":"2026-12-28T20:22:59.810Z","jobId":1,"actor":"buyer","action":"disputed the delivery, offered 30%, posted the 0.25 USDC bond","tx":"4e9a33d00c6abb0eed7c3ee9b215ab0ad3506da235752f8a711a15b60dc8d552"}
+{"at":"2026-12-28T20:23:02.437Z","jobId":1,"actor":"seller","action":"answered the dispute and asked 80%","tx":"9442ed1764a210e9fabeaae9e46796cb0ec4262320720f46ba9b4babb1eb248a"}
+{"at":"2026-12-28T20:23:15.594Z","jobId":1,"actor":"arbiter","action":"ruled 75% to the seller by rule (band 6000-8000 bps, offers 3000-8000)","tx":"6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23"}
+{"at":"2026-12-28T20:23:22.506Z","jobId":1,"actor":"seller","action":"withdrew 3.62 USDC","tx":"78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0"}
+{"at":"2026-12-28T20:23:26.865Z","jobId":1,"actor":"buyer","action":"withdrew 1.12 USDC","tx":"8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6"}
+{"at":"2026-12-28T20:24:03.241Z","jobId":2,"actor":"buyer","action":"job created","tx":"bcdde7aebabe712786d0104a72d7a15c74c2f8d92cc5ef54b910fd4dd741a8a2"}
+{"at":"2026-12-28T20:24:07.803Z","jobId":2,"actor":"buyer","action":"funded 1.00 USDC into escrow","tx":"4b1ce9a1e4169ced05414e2c60c5d86db244b1cbd73c3e3e3270336ed35dd61b"}
+{"at":"2026-12-28T20:24:12.259Z","jobId":2,"actor":"seller","action":"delivered label batch","tx":"fb9a4ec2153aeda2773fa9c7e647db45f6bade481e54c31df283fedcde20b24f"}
+{"at":"2026-12-28T20:24:19.205Z","jobId":2,"actor":"buyer","action":"accepted the delivery","tx":"e7aa584a0a2f39c027c8589b53cb19ee50061c372b27ac1e1a37944cbbc7a9c9"}
+{"at":"2026-12-28T20:24:21.944Z","jobId":2,"actor":"seller","action":"withdrew 0.97 USDC","tx":"6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e"}
+{"at":"2026-12-28T20:24:26.955Z","jobId":3,"actor":"buyer","action":"job created","tx":"c64dcfdf6fb69472dff87d228835d8af719aff73fd7f5d974010bb04a83eff83"}
+{"at":"2026-12-28T20:24:33.899Z","jobId":3,"actor":"buyer","action":"funded 0.50 USDC into escrow","tx":"5ba565944a70da3e803bae45d438746d9023cb12b02b9068c25c2381f90be6b1"}
+{"at":"2026-12-28T20:25:18.045Z","jobId":3,"actor":"keeper","action":"refunded the buyer after the missed deadline","tx":"fdeb1660cafb02529141107f3f6b94a6f46ec0b98d6f13c230eae243e467a569"}
+{"at":"2026-12-28T20:25:22.551Z","jobId":3,"actor":"buyer","action":"withdrew 0.50 USDC","tx":"b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c"}
+{"at":"2026-12-30T10:30:28.604Z","jobId":4,"actor":"buyer","action":"job created and funded through the engine API","tx":"a148611efab45e1d7d83c8f79cdd22b0b13039e303f3e18d6f02015daffebdf2"}
+{"at":"2026-12-30T10:30:34.280Z","jobId":4,"actor":"seller","action":"delivered through the engine API","tx":"79de33853357cba2ae15b4e5843f36a5fce14d432527c767d0afcd06cf74b4bd"}
+{"at":"2026-12-30T10:30:39.348Z","jobId":4,"actor":"buyer","action":"disputed the delivery and offered 35%","tx":"7d7c6078cf43d0f8fb84e0a4129f5749681af1b71f0b3ad973b70a26a07af90d"}
+{"at":"2026-12-30T10:30:44.346Z","jobId":4,"actor":"seller","action":"answered the dispute and asked 75%","tx":"2c70eec941114976be123424a346fd406d8035450427c500833581c7fc16c3b9"}
+{"at":"2026-12-30T10:30:55.843Z","jobId":4,"actor":"arbiter","action":"ruled 70% to the seller by rule","tx":"bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d"}
+{"at":"2026-12-30T10:31:08.160Z","jobId":4,"actor":"seller","action":"withdrew 0.55 USDC","tx":"674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa"}
+{"at":"2026-12-30T11:37:42.826Z","jobId":5,"actor":"agent","action":"created and funded the job through the agent mandate","tx":"aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961"}
+{"at":"2026-12-30T11:37:49.864Z","jobId":5,"actor":"seller","action":"delivered release notes","tx":"7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267"}
+{"at":"2026-12-30T11:37:54.250Z","jobId":5,"actor":"agent","action":"accepted the delivery as the mandate contract","tx":"aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d"}
+{"at":"2026-12-30T11:38:08.265Z","jobId":5,"actor":"seller","action":"withdrew 0.24 USDC","tx":"16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3"}
