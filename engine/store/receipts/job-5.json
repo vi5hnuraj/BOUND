@@ -1,0 +1,113 @@
+{
+  "jobId": 5,
+  "flow": "accept",
+  "title": "Mobile-app release notes, batch 03",
+  "amount": "0.25",
+  "amountUnits": "2500000",
+  "buyer": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+  "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+  "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+  "state": "Settled",
+  "createdAt": "2026-12-30T11:38:17.330Z",
+  "terms": {
+    "title": "Mobile-app release notes, batch 03",
+    "deliverableSpec": "A Markdown file with release notes for three fixes: login timeout, offline sync and export.",
+    "acceptanceCriteria": [
+      {
+        "id": "c1",
+        "text": "The notes cover the login timeout fix",
+        "weight": 40,
+        "check": {
+          "type": "contains",
+          "all": [
+            "Login timeout"
+          ]
+        }
+      },
+      {
+        "id": "c2",
+        "text": "The notes cover offline sync and export",
+        "weight": 60,
+        "check": {
+          "type": "contains",
+          "all": [
+            "Offline sync",
+            "Export"
+          ]
+        }
+      }
+    ],
+    "amount": "0.25",
+    "currency": "USDC",
+    "buyer": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+    "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+  },
+  "termsHash": "f22d50fc8a866a2aa2835b29c1e2b39488f30f56726a31f42896a9a15d8e5298",
+  "deliverable": {
+    "text": "# Release notes — mobile app, batch 03\n\n## Login timeout\nThe sign-in screen now waits 30 seconds before it asks for a new code.\n\n## Offline sync\nDrafts saved without a connection upload in order when the app comes back online.\n\n## Export\nThe export button now writes one CSV file per workspace.\n",
+    "hash": "f58de41aa8f189f458f22a2b81f0bd4731a993b5d7415e54caf1bc502120e5e5"
+  },
+  "disputeHash": null,
+  "responseHash": null,
+  "steps": [
+    {
+      "step": "create_job (mandate)",
+      "actor": "agent",
+      "label": "create_job (mandate)",
+      "tx": "aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961",
+      "ledger": 6521400,
+      "at": "2026-12-30T11:37:42.826Z"
+    },
+    {
+      "step": "deliver",
+      "actor": "seller",
+      "label": "deliver",
+      "tx": "7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267",
+      "ledger": 6521401,
+      "at": "2026-12-30T11:37:49.864Z"
+    },
+    {
+      "step": "accept_delivery (mandate)",
+      "actor": "agent",
+      "label": "accept_delivery (mandate)",
+      "tx": "aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d",
+      "ledger": 6521402,
+      "at": "2026-12-30T11:37:54.250Z"
+    },
+    {
+      "step": "withdraw",
+      "actor": "seller",
+      "label": "withdraw",
+      "tx": "16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3",
+      "ledger": 6521405,
+      "at": "2026-12-30T11:38:08.265Z"
+    }
+  ],
+  "withdrawals": {
+    "seller": "2437500",
+    "sellerTx": "16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3"
+  },
+  "mandate": {
+    "contractId": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+    "principal": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+    "agent": "GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW",
+    "perJobCap": "3000000",
+    "totalBudget": "5000000",
+    "spent": "2500000",
+    "unspentReturned": "2500000",
+    "expiresAt": 1799235446,
+    "setTx": "e568a49425ff7d66894d29071d04aecb2c759f5ccfa27f583f08f474b692d2ef",
+    "createTx": "aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961",
+    "acceptTx": "aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d",
+    "revokeTx": "45c4efe66082839a5672d0a0b8dcb37b62f7f2e749cd952e3421db61fe8683c6",
+    "refusals": [
+      "create_job: 0.31 USDC job (per-job cap is 0.30 USDC) -> AbovePerJobCap (#12)",
+      "create_job: 0.10 USDC job to a seller that is not on the allowed list -> SellerNotAllowed (#14)",
+      "create_job: 0.10 USDC job by the agent key after the principal revoked the mandate -> MandateRevoked (#9)"
+    ]
+  }
+}
