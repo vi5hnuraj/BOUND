@@ -1,0 +1,26 @@
+# Dependencies and builds
+node_modules/
+target/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local tool binaries
+tools/bin/
+
+# Circuit build intermediates (large / reproducible)
+circuits/build/
+
+# Secrets and env
+.env
+.env.*
+!.env.example
+
+# Misc
+.DS_Store
+*.log
+
+# Soroban test snapshots and logs
+test_snapshots/
+circuits/artifacts/*.log
