@@ -1,0 +1,27 @@
+{
+  "name": "@bounded/engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bounded escrow engine: Stellar contract client, deterministic rule engine, referee service, live demo and API",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "demo": "tsx src/demo.ts",
+    "mandate": "tsx src/mandate-demo.ts",
+    "server": "tsx src/server.ts",
+    "status": "tsx src/cli.ts status",
+    "e2e": "tsx src/e2e.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "ajv": "^8.17.1",
+    "buffer": "6.0.3",
+    "dotenv": "^17.4.2",
+    "franc": "^6.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
