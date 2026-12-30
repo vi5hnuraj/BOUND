@@ -1,0 +1,1164 @@
+{
+  "generatedAt": "2026-12-30T11:38:19.875Z",
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "contractId": "CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2",
+  "usdcSacId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "usdcDecimals": 7,
+  "version": "1.0.0",
+  "config": {
+    "owner": "GDQRBEXA43YLELETHNYCXNZ7BKQNUSM4JUPQ4FHLCLPNXDRDUEHSLOO4",
+    "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+    "treasury": "GDDH7FZXTMNY7WJ743J7HK7NMZ5OJBMQMY4SJRLNWTO2CNKQZ7AVRGG3",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "platformFeeBps": 250,
+    "arbitrationFeeBps": 500,
+    "arbitrationFeeFloor": "5000000",
+    "protocolCutBps": 2000,
+    "referralShareBps": 2000,
+    "maxJobAmount": "5000000000",
+    "maxOpenValue": "250000000000",
+    "newJobsPaused": false,
+    "openValue": "0"
+  },
+  "engineModel": "rules-bounded/1",
+  "roles": {
+    "buyer": {
+      "address": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+      "name": "Peep",
+      "role": "buyer agent"
+    },
+    "seller": {
+      "address": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "name": "Bolt",
+      "role": "seller agent"
+    },
+    "arbiter": {
+      "address": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "name": "Referee",
+      "role": "bonded referee"
+    },
+    "treasury": {
+      "address": "GDDH7FZXTMNY7WJ743J7HK7NMZ5OJBMQMY4SJRLNWTO2CNKQZ7AVRGG3",
+      "name": "Treasury",
+      "role": "protocol treasury"
+    },
+    "owner": {
+      "address": "GDQRBEXA43YLELETHNYCXNZ7BKQNUSM4JUPQ4FHLCLPNXDRDUEHSLOO4",
+      "name": "Owner",
+      "role": "contract owner"
+    },
+    "agent": {
+      "address": "GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW",
+      "name": "Scout",
+      "role": "delegated agent key"
+    },
+    "mandate": {
+      "address": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+      "name": "Mandate",
+      "role": "agent mandate contract"
+    }
+  },
+  "balances": {
+    "buyer": "15750000",
+    "seller": "73937500",
+    "escrow": "10312500",
+    "arbiter": "0",
+    "treasury": "0",
+    "agent": "0",
+    "mandate": "0"
+  },
+  "jobs": [
+    {
+      "jobId": 1,
+      "flow": "dispute",
+      "title": "Menu translation and label localisation (EN -> FR)",
+      "amount": "5.00",
+      "amountUnits": "50000000",
+      "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+      "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "state": "Settled",
+      "createdAt": "2026-12-28T20:23:27.491Z",
+      "burnerAddresses": {
+        "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+        "treasury": "GDDH7FZXTMNY7WJ743J7HK7NMZ5OJBMQMY4SJRLNWTO2CNKQZ7AVRGG3"
+      },
+      "terms": {
+        "title": "Menu translation and label localisation (EN -> FR)",
+        "deliverableSpec": "A JSON object with a `job` field and a `labels` object holding name, price, description, allergens and category in French, using the agreed product vocabulary.",
+        "acceptanceCriteria": [
+          {
+            "id": "c1",
+            "text": "All six label fields are present and non-empty",
+            "weight": 40,
+            "check": {
+              "type": "jsonKeys",
+              "keys": [
+                "job",
+                "labels.name",
+                "labels.price",
+                "labels.description",
+                "labels.allergens",
+                "labels.category"
+              ]
+            }
+          },
+          {
+            "id": "c2",
+            "text": "The label file uses the agreed product strings",
+            "weight": 30,
+            "check": {
+              "type": "contains",
+              "all": [
+                "Croque Monsieur",
+                "12,50 €",
+                "Sans gluten"
+              ]
+            }
+          },
+          {
+            "id": "c3",
+            "text": "The translation reads naturally to a French customer",
+            "weight": 30
+          }
+        ],
+        "amount": "5.00",
+        "currency": "USDC",
+        "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+        "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+      },
+      "termsHash": "536be2b6c195b7a134a89c6d92ff618891c9e60f2627f6482d0135427b4a63d5",
+      "deliverable": {
+        "text": "{\n  \"job\": \"menu-translation\",\n  \"labels\": {\n    \"name\": \"Croque Monsieur\",\n    \"price\": \"12,50 €\",\n    \"description\": \"Sandwich grillé au jambon et au fromage, nappé de béchamel\",\n    \"allergens\": \"gluten, lait\",\n    \"category\": \"Sandwichs\"\n  }\n}",
+        "hash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c"
+      },
+      "claim": "The delivery is incomplete: one required string is missing. The menu lists the allergens without the agreed \"Sans gluten\" note, so I will only pay 30% for the labels as delivered.",
+      "statement": "All six label fields were translated and the category was localised. The source menu I received had no gluten-free item, so the agreed \"Sans gluten\" string was not in the data. I ask 80% for the work delivered.",
+      "bundle": {
+        "version": 1,
+        "jobId": 1,
+        "termsHash": "536be2b6c195b7a134a89c6d92ff618891c9e60f2627f6482d0135427b4a63d5",
+        "deliverableHash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c",
+        "claim": "The delivery is incomplete: one required string is missing. The menu lists the allergens without the agreed \"Sans gluten\" note, so I will only pay 30% for the labels as delivered.",
+        "deliverable": {
+          "content": "{\n  \"job\": \"menu-translation\",\n  \"labels\": {\n    \"name\": \"Croque Monsieur\",\n    \"price\": \"12,50 €\",\n    \"description\": \"Sandwich grillé au jambon et au fromage, nappé de béchamel\",\n    \"allergens\": \"gluten, lait\",\n    \"category\": \"Sandwichs\"\n  }\n}",
+          "contentHash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c"
+        },
+        "artifacts": [
+          {
+            "kind": "text",
+            "label": "Agreed product strings",
+            "content": "Croque Monsieur | 12,50 € | Sans gluten",
+            "contentHash": "da324b45af8604220ec0c5bbacaf18562384165d16116a280070061345ca16dc"
+          }
+        ],
+        "submittedAt": "2026-12-28T20:22:52.173Z"
+      },
+      "response": {
+        "version": 1,
+        "jobId": 1,
+        "disputeHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+        "statement": "All six label fields were translated and the category was localised. The source menu I received had no gluten-free item, so the agreed \"Sans gluten\" string was not in the data. I ask 80% for the work delivered.",
+        "deliverable": {
+          "content": "{\n  \"job\": \"menu-translation\",\n  \"labels\": {\n    \"name\": \"Croque Monsieur\",\n    \"price\": \"12,50 €\",\n    \"description\": \"Sandwich grillé au jambon et au fromage, nappé de béchamel\",\n    \"allergens\": \"gluten, lait\",\n    \"category\": \"Sandwichs\"\n  }\n}",
+          "contentHash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c"
+        },
+        "artifacts": [
+          {
+            "kind": "metric",
+            "label": "Fields translated",
+            "content": "6 of 6 label fields present; 2 of 3 agreed product strings present",
+            "contentHash": "4e300f4b1e675b5d8041884d1f211e86e2213132f6ef2c75d4b9bcf0a037e32e"
+          }
+        ],
+        "submittedAt": "2026-12-28T20:22:59.810Z"
+      },
+      "disputeHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+      "responseHash": "64bee41d3dd42bf3b8c1df8d707763361282b12e90950ab1846b987ac0064d68",
+      "steps": [
+        {
+          "step": "create",
+          "actor": "buyer",
+          "label": "create",
+          "tx": "0944e5aaa0d2a81f23f60816ef9438fb2ea908da3d3d29330ef23c0c9023f6fd",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/0944e5aaa0d2a81f23f60816ef9438fb2ea908da3d3d29330ef23c0c9023f6fd",
+          "ledger": 6493140,
+          "at": "2026-12-28T20:22:43.365Z"
+        },
+        {
+          "step": "fund",
+          "actor": "buyer",
+          "label": "fund",
+          "tx": "b72f089b53e949c178e73dd8ae7c862eb2f7f3d14c570b784f383e4a2e126f6f",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/b72f089b53e949c178e73dd8ae7c862eb2f7f3d14c570b784f383e4a2e126f6f",
+          "ledger": 6493141,
+          "at": "2026-12-28T20:22:47.745Z"
+        },
+        {
+          "step": "deliver",
+          "actor": "seller",
+          "label": "deliver",
+          "tx": "187d4d0bef59211b87d4ffb0344828a53560ebe98f62604a4c6f3e4eb4b2c8a9",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/187d4d0bef59211b87d4ffb0344828a53560ebe98f62604a4c6f3e4eb4b2c8a9",
+          "ledger": 6493142,
+          "at": "2026-12-28T20:22:52.172Z"
+        },
+        {
+          "step": "dispute",
+          "actor": "buyer",
+          "label": "dispute",
+          "tx": "4e9a33d00c6abb0eed7c3ee9b215ab0ad3506da235752f8a711a15b60dc8d552",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4e9a33d00c6abb0eed7c3ee9b215ab0ad3506da235752f8a711a15b60dc8d552",
+          "ledger": 6493143,
+          "at": "2026-12-28T20:22:59.101Z"
+        },
+        {
+          "step": "respond",
+          "actor": "seller",
+          "label": "respond",
+          "tx": "9442ed1764a210e9fabeaae9e46796cb0ec4262320720f46ba9b4babb1eb248a",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/9442ed1764a210e9fabeaae9e46796cb0ec4262320720f46ba9b4babb1eb248a",
+          "ledger": 6493144,
+          "at": "2026-12-28T20:23:02.437Z"
+        },
+        {
+          "step": "resolve",
+          "actor": "arbiter",
+          "label": "resolve",
+          "tx": "6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23",
+          "ledger": 6493146,
+          "at": "2026-12-28T20:23:15.594Z"
+        },
+        {
+          "step": "withdraw",
+          "actor": "seller",
+          "label": "withdraw",
+          "tx": "78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0",
+          "ledger": 6493148,
+          "at": "2026-12-28T20:23:22.506Z"
+        },
+        {
+          "step": "withdraw",
+          "actor": "buyer",
+          "label": "withdraw",
+          "tx": "8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6",
+          "ledger": 6493149,
+          "at": "2026-12-28T20:23:26.865Z"
+        }
+      ],
+      "arbitration": {
+        "engine": "rules",
+        "model": "rules-bounded/1",
+        "verdict": {
+          "jobId": 1,
+          "sellerAwardBps": 7500,
+          "evidenceHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+          "rationaleHash": "b32c3b4cd1dc8dba9218b5958e2735d2ef923740207746ec7742253fc4fecf8d",
+          "issuedAt": 1798489381,
+          "validUntil": 1798575784
+        },
+        "ruling": {
+          "jobId": 1,
+          "sellerAwardBps": 7500,
+          "evidenceHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+          "rationaleHash": "b32c3b4cd1dc8dba9218b5958e2735d2ef923740207746ec7742253fc4fecf8d",
+          "issuedAt": 1798489381,
+          "validUntil": 1798575784,
+          "rationale": "Settled by rule: checked criteria were decided by their agreed checks, unchecked weight split at the midpoint, and the result was held inside the range both parties offered. c1 \"All six label fields are present and non-empty\" (jsonKeys, weight 40): met; 6 of 6 required keys present. c2 \"The label file uses the agreed product strings\" (contains, weight 30): earned 0.67; 2 of 3 required strings present; missing \"Sans gluten\". c3 \"The translation reads naturally to a French customer\" (weight 30): open; no check was agreed for it, so it splits at the midpoint. Integrity: the buyer's copy hashes to the delivery committed on chain, and the terms hash matches the job. Verified credit 60.00 of 100 weight, 30 open; band 6000-8000 bps; ruling 7500 bps of the disputed amount, i.e. 75.0% to the seller of \"Menu translation and label localisation (EN -> FR)\" (job 1).",
+          "model": "rules-bounded/1",
+          "band": {
+            "lowBps": 6000,
+            "highBps": 9000,
+            "center": 7500
+          },
+          "boundedBand": {
+            "lowBps": 6000,
+            "highBps": 8000,
+            "center": 7500
+          },
+          "offers": {
+            "lowBps": 3000,
+            "highBps": 8000
+          },
+          "clamped": false,
+          "flags": []
+        },
+        "digest": "e51cc19f018245d9c1b8a581333f344f666739eb3b0bf52511c52586142df471",
+        "onChainDigest": "e51cc19f018245d9c1b8a581333f344f666739eb3b0bf52511c52586142df471",
+        "certified": true,
+        "offers": {
+          "lowBps": 3000,
+          "highBps": 8000
+        },
+        "band": {
+          "lowBps": 6000,
+          "highBps": 9000,
+          "center": 7500
+        },
+        "boundedBand": {
+          "lowBps": 6000,
+          "highBps": 8000,
+          "center": 7500
+        },
+        "clamped": false,
+        "flags": [],
+        "notes": [
+          "the parties' offers [3000, 8000] narrowed the rule band [6000, 9000] to [6000, 8000]",
+          "30 of 100 weight had no check; it splits at the midpoint of the band",
+          "money moved as predicted: seller 3.62 USDC, buyer 1.12 USDC, fee 0.50 USDC"
+        ],
+        "signals": {
+          "criteria": [
+            {
+              "id": "c1",
+              "text": "All six label fields are present and non-empty",
+              "weight": 40,
+              "kind": "check",
+              "check": "jsonKeys",
+              "credit": 1,
+              "passed": true,
+              "evidence": "6 of 6 required keys present"
+            },
+            {
+              "id": "c2",
+              "text": "The label file uses the agreed product strings",
+              "weight": 30,
+              "kind": "check",
+              "check": "contains",
+              "credit": 0.6666666666666666,
+              "passed": false,
+              "evidence": "2 of 3 required strings present; missing \"Sans gluten\""
+            },
+            {
+              "id": "c3",
+              "text": "The translation reads naturally to a French customer",
+              "weight": 30,
+              "kind": "unchecked",
+              "evidence": "no check was agreed for it, so it splits at the midpoint"
+            }
+          ],
+          "totalWeight": 100,
+          "checkedWeight": 70,
+          "earnedWeight": 60,
+          "openWeight": 30,
+          "artifactsDeclared": 1,
+          "artifactsVerifiable": 1,
+          "evidenceStrength": 1,
+          "integrity": {
+            "termsHashMatches": true,
+            "deliverableHashMatches": true
+          },
+          "scoredCopy": "buyer",
+          "sellerResponded": true
+        },
+        "money": {
+          "amount": "50000000",
+          "bond": "2500000",
+          "bondToSeller": "0",
+          "arbitrationFee": "5000000",
+          "arbitrationFeeBps": 500,
+          "sellerAmount": "36250000",
+          "buyerAmount": "11250000"
+        },
+        "tx": {
+          "hash": "6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23",
+          "ledger": 6493146
+        },
+        "explorer": "https://stellar.expert/explorer/testnet/tx/6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23"
+      },
+      "withdrawals": {
+        "seller": "36250000",
+        "buyer": "11250000",
+        "sellerTx": "78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0",
+        "buyerTx": "8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6"
+      }
+    },
+    {
+      "jobId": 2,
+      "flow": "accept",
+      "title": "Product-label localisation, batch 14",
+      "amount": "1.00",
+      "amountUnits": "10000000",
+      "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+      "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "state": "Settled",
+      "createdAt": "2026-12-28T20:24:22.579Z",
+      "terms": {
+        "title": "Product-label localisation, batch 14",
+        "deliverableSpec": "A CSV with one row per product: sku, label_en, label_fr. Five products, header included.",
+        "acceptanceCriteria": [
+          {
+            "id": "c1",
+            "text": "The file lists at least five products",
+            "weight": 60,
+            "check": {
+              "type": "count",
+              "unit": "lines",
+              "min": 6
+            }
+          },
+          {
+            "id": "c2",
+            "text": "The French labels use the agreed vocabulary",
+            "weight": 40,
+            "check": {
+              "type": "contains",
+              "all": [
+                "Souris sans fil",
+                "Clavier compact"
+              ]
+            }
+          }
+        ],
+        "amount": "1.00",
+        "currency": "USDC",
+        "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+        "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+      },
+      "termsHash": "dea7be02f3f784f35d793f003197d600a9bbdcb0760e49ab918c6f250e5b6bad",
+      "deliverable": {
+        "text": "sku,label_en,label_fr\nA-101,Wireless mouse,Souris sans fil\nA-102,Compact keyboard,Clavier compact\nA-103,USB-C charger,Chargeur USB-C\nA-104,Laptop stand,Support pour ordinateur portable\nA-105,Desk lamp,Lampe de bureau\n",
+        "hash": "2360ba26e5ed7f262035a6a677179a5bb35173c57770201e4e836acf815dca24"
+      },
+      "disputeHash": null,
+      "responseHash": null,
+      "steps": [
+        {
+          "step": "create",
+          "actor": "buyer",
+          "label": "create",
+          "tx": "bcdde7aebabe712786d0104a72d7a15c74c2f8d92cc5ef54b910fd4dd741a8a2",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/bcdde7aebabe712786d0104a72d7a15c74c2f8d92cc5ef54b910fd4dd741a8a2",
+          "ledger": 6493156,
+          "at": "2026-12-28T20:24:03.241Z"
+        },
+        {
+          "step": "fund",
+          "actor": "buyer",
+          "label": "fund",
+          "tx": "4b1ce9a1e4169ced05414e2c60c5d86db244b1cbd73c3e3e3270336ed35dd61b",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4b1ce9a1e4169ced05414e2c60c5d86db244b1cbd73c3e3e3270336ed35dd61b",
+          "ledger": 6493157,
+          "at": "2026-12-28T20:24:07.803Z"
+        },
+        {
+          "step": "deliver",
+          "actor": "seller",
+          "label": "deliver",
+          "tx": "fb9a4ec2153aeda2773fa9c7e647db45f6bade481e54c31df283fedcde20b24f",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/fb9a4ec2153aeda2773fa9c7e647db45f6bade481e54c31df283fedcde20b24f",
+          "ledger": 6493158,
+          "at": "2026-12-28T20:24:12.259Z"
+        },
+        {
+          "step": "accept",
+          "actor": "buyer",
+          "label": "accept",
+          "tx": "e7aa584a0a2f39c027c8589b53cb19ee50061c372b27ac1e1a37944cbbc7a9c9",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/e7aa584a0a2f39c027c8589b53cb19ee50061c372b27ac1e1a37944cbbc7a9c9",
+          "ledger": 6493159,
+          "at": "2026-12-28T20:24:19.205Z"
+        },
+        {
+          "step": "withdraw",
+          "actor": "seller",
+          "label": "withdraw",
+          "tx": "6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e",
+          "ledger": 6493160,
+          "at": "2026-12-28T20:24:21.944Z"
+        }
+      ],
+      "withdrawals": {
+        "seller": "9750000",
+        "sellerTx": "6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e"
+      }
+    },
+    {
+      "jobId": 3,
+      "flow": "refund",
+      "title": "Receipt OCR cleanup, batch 07",
+      "amount": "0.50",
+      "amountUnits": "5000000",
+      "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+      "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "state": "Refunded",
+      "deliveryDeadline": 1798489507,
+      "createdAt": "2026-12-28T20:25:23.202Z",
+      "terms": {
+        "title": "Receipt OCR cleanup, batch 07",
+        "deliverableSpec": "A cleaned CSV of 40 receipt rows with date, merchant and total columns.",
+        "acceptanceCriteria": [
+          {
+            "id": "c1",
+            "text": "Forty receipt rows are present",
+            "weight": 1,
+            "check": {
+              "type": "count",
+              "unit": "lines",
+              "min": 41
+            }
+          }
+        ],
+        "amount": "0.50",
+        "currency": "USDC",
+        "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+        "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+      },
+      "termsHash": "f7d82f6c570d8dcf97fd530c9b15c3923bf0491b9cf723783d3bb7117702200c",
+      "deliverable": null,
+      "disputeHash": null,
+      "responseHash": null,
+      "steps": [
+        {
+          "step": "create",
+          "actor": "buyer",
+          "label": "create",
+          "tx": "c64dcfdf6fb69472dff87d228835d8af719aff73fd7f5d974010bb04a83eff83",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c64dcfdf6fb69472dff87d228835d8af719aff73fd7f5d974010bb04a83eff83",
+          "ledger": 6493161,
+          "at": "2026-12-28T20:24:26.955Z"
+        },
+        {
+          "step": "fund",
+          "actor": "buyer",
+          "label": "fund",
+          "tx": "5ba565944a70da3e803bae45d438746d9023cb12b02b9068c25c2381f90be6b1",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/5ba565944a70da3e803bae45d438746d9023cb12b02b9068c25c2381f90be6b1",
+          "ledger": 6493162,
+          "at": "2026-12-28T20:24:33.899Z"
+        },
+        {
+          "step": "refund_expired",
+          "actor": "buyer",
+          "label": "refund_expired",
+          "tx": "fdeb1660cafb02529141107f3f6b94a6f46ec0b98d6f13c230eae243e467a569",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/fdeb1660cafb02529141107f3f6b94a6f46ec0b98d6f13c230eae243e467a569",
+          "ledger": 6493171,
+          "at": "2026-12-28T20:25:18.045Z"
+        },
+        {
+          "step": "withdraw",
+          "actor": "buyer",
+          "label": "withdraw",
+          "tx": "b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c",
+          "ledger": 6493172,
+          "at": "2026-12-28T20:25:22.551Z"
+        }
+      ],
+      "withdrawals": {
+        "buyer": "5000000",
+        "buyerTx": "b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c"
+      }
+    },
+    {
+      "jobId": 4,
+      "flow": "dispute",
+      "state": "Settled",
+      "title": "Invoice line-item extraction, batch 21",
+      "amount": "1.00",
+      "amountUnits": "10000000",
+      "termsHash": "029d0d1010a2f22a725ce3b09c78920e85b41f767e8d4eaf051f547aaa6301c3",
+      "deliverable": {
+        "text": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+        "hash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+      },
+      "disputeHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+      "responseHash": "c7195ed95f560154fa30bab04dfe1b10f4f74a41b45e16d3ab49888d62744a96",
+      "steps": [
+        {
+          "step": "create",
+          "actor": "buyer",
+          "label": "create",
+          "tx": "c24714be235ef69eff6454b21107dbef889f3d8aeaa97d29270fd321ff91a868",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c24714be235ef69eff6454b21107dbef889f3d8aeaa97d29270fd321ff91a868",
+          "ledger": null,
+          "at": "2026-12-30T10:30:15.413Z"
+        },
+        {
+          "step": "fund",
+          "actor": "buyer",
+          "label": "fund",
+          "tx": "a148611efab45e1d7d83c8f79cdd22b0b13039e303f3e18d6f02015daffebdf2",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a148611efab45e1d7d83c8f79cdd22b0b13039e303f3e18d6f02015daffebdf2",
+          "ledger": null,
+          "at": "2026-12-30T10:30:15.413Z"
+        },
+        {
+          "step": "deliver",
+          "actor": "seller",
+          "label": "deliver",
+          "tx": "79de33853357cba2ae15b4e5843f36a5fce14d432527c767d0afcd06cf74b4bd",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/79de33853357cba2ae15b4e5843f36a5fce14d432527c767d0afcd06cf74b4bd",
+          "ledger": null,
+          "at": "2026-12-30T10:30:15.413Z"
+        },
+        {
+          "step": "dispute",
+          "actor": "buyer",
+          "label": "dispute",
+          "tx": "7d7c6078cf43d0f8fb84e0a4129f5749681af1b71f0b3ad973b70a26a07af90d",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/7d7c6078cf43d0f8fb84e0a4129f5749681af1b71f0b3ad973b70a26a07af90d",
+          "ledger": null,
+          "at": "2026-12-30T10:30:15.413Z"
+        },
+        {
+          "step": "respond",
+          "actor": "seller",
+          "label": "respond",
+          "tx": "2c70eec941114976be123424a346fd406d8035450427c500833581c7fc16c3b9",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/2c70eec941114976be123424a346fd406d8035450427c500833581c7fc16c3b9",
+          "ledger": null,
+          "at": "2026-12-30T10:30:15.413Z"
+        },
+        {
+          "step": "resolve",
+          "actor": "arbiter",
+          "label": "resolve",
+          "tx": "bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d",
+          "ledger": 6520598,
+          "at": "2026-12-30T10:30:15.413Z"
+        },
+        {
+          "step": "withdraw",
+          "actor": "seller",
+          "label": "withdraw",
+          "tx": "674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa",
+          "ledger": null,
+          "at": "2026-12-30T10:30:15.413Z"
+        }
+      ],
+      "arbitration": {
+        "engine": "rules",
+        "model": "rules-bounded/1",
+        "verdict": {
+          "jobId": 4,
+          "sellerAwardBps": 7000,
+          "evidenceHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+          "rationaleHash": "bc93557a6ed6b3af1ee7aa4d4bb9b40a93b218f9a87fe367cb0afe3824ee41f1",
+          "issuedAt": 1798626642,
+          "validUntil": 1798713046
+        },
+        "ruling": {
+          "jobId": 4,
+          "sellerAwardBps": 7000,
+          "evidenceHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+          "rationaleHash": "bc93557a6ed6b3af1ee7aa4d4bb9b40a93b218f9a87fe367cb0afe3824ee41f1",
+          "issuedAt": 1798626642,
+          "validUntil": 1798713046,
+          "rationale": "Settled by rule: checked criteria were decided by their agreed checks, unchecked weight split at the midpoint, and the result was held inside the range both parties offered. c1 \"The CSV lists ten invoice rows\" (count, weight 40): met; 11 lines, within the agreed 11+. c2 \"The vendor names use the agreed spelling\" (contains, weight 30): earned 0.50; 1 of 2 required strings present; missing \"Acme Office\". c3 \"The totals add up to the invoice amounts\" (weight 30): open; no check was agreed for it, so it splits at the midpoint. Integrity: the buyer's copy hashes to the delivery committed on chain, and the terms hash matches the job. Verified credit 55.00 of 100 weight, 30 open; band 5500-7500 bps; ruling 7000 bps of the disputed amount, i.e. 70.0% to the seller of \"Invoice line-item extraction, batch 21\" (job 4).",
+          "model": "rules-bounded/1",
+          "band": {
+            "lowBps": 5500,
+            "highBps": 8500,
+            "center": 7000
+          },
+          "boundedBand": {
+            "lowBps": 5500,
+            "highBps": 7500,
+            "center": 7000
+          },
+          "offers": {
+            "lowBps": 3500,
+            "highBps": 7500
+          },
+          "clamped": false,
+          "flags": []
+        },
+        "digest": "4487672906eeb0e9561aa3d2e8cbaf9d26f81ba9c08369013610222fb5fb3521",
+        "onChainDigest": "4487672906eeb0e9561aa3d2e8cbaf9d26f81ba9c08369013610222fb5fb3521",
+        "certified": true,
+        "offers": {
+          "lowBps": 3500,
+          "highBps": 7500
+        },
+        "band": {
+          "lowBps": 5500,
+          "highBps": 8500,
+          "center": 7000
+        },
+        "boundedBand": {
+          "lowBps": 5500,
+          "highBps": 7500,
+          "center": 7000
+        },
+        "clamped": false,
+        "flags": [],
+        "notes": [
+          "the parties' offers [3500, 7500] narrowed the rule band [5500, 8500] to [5500, 7500]",
+          "30 of 100 weight had no check; it splits at the midpoint of the band",
+          "money moved as predicted: seller 0.55 USDC, buyer 0.00 USDC, fee 0.50 USDC"
+        ],
+        "signals": {
+          "criteria": [
+            {
+              "id": "c1",
+              "text": "The CSV lists ten invoice rows",
+              "weight": 40,
+              "kind": "check",
+              "check": "count",
+              "credit": 1,
+              "passed": true,
+              "evidence": "11 lines, within the agreed 11+"
+            },
+            {
+              "id": "c2",
+              "text": "The vendor names use the agreed spelling",
+              "weight": 30,
+              "kind": "check",
+              "check": "contains",
+              "credit": 0.5,
+              "passed": false,
+              "evidence": "1 of 2 required strings present; missing \"Acme Office\""
+            },
+            {
+              "id": "c3",
+              "text": "The totals add up to the invoice amounts",
+              "weight": 30,
+              "kind": "unchecked",
+              "evidence": "no check was agreed for it, so it splits at the midpoint"
+            }
+          ],
+          "totalWeight": 100,
+          "checkedWeight": 70,
+          "earnedWeight": 55,
+          "openWeight": 30,
+          "artifactsDeclared": 0,
+          "artifactsVerifiable": 0,
+          "evidenceStrength": 1,
+          "integrity": {
+            "termsHashMatches": true,
+            "deliverableHashMatches": true
+          },
+          "scoredCopy": "buyer",
+          "sellerResponded": true
+        },
+        "money": {
+          "amount": "10000000",
+          "bond": "500000",
+          "bondToSeller": "0",
+          "arbitrationFee": "5000000",
+          "arbitrationFeeBps": 500,
+          "sellerAmount": "5500000",
+          "buyerAmount": "0"
+        },
+        "tx": {
+          "hash": "bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d",
+          "ledger": 6520598
+        },
+        "explorer": "https://stellar.expert/explorer/testnet/tx/bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d"
+      },
+      "withdrawals": {
+        "seller": "5500000",
+        "sellerTx": "674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa"
+      },
+      "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+      "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "createdAt": "2026-12-30T10:30:15.413Z",
+      "terms": {
+        "acceptanceCriteria": [
+          {
+            "check": {
+              "min": 11,
+              "type": "count",
+              "unit": "lines"
+            },
+            "id": "c1",
+            "text": "The CSV lists ten invoice rows",
+            "weight": 40
+          },
+          {
+            "check": {
+              "all": [
+                "Northwind Supply",
+                "Acme Office"
+              ],
+              "type": "contains"
+            },
+            "id": "c2",
+            "text": "The vendor names use the agreed spelling",
+            "weight": 30
+          },
+          {
+            "id": "c3",
+            "text": "The totals add up to the invoice amounts",
+            "weight": 30
+          }
+        ],
+        "amount": "1.00",
+        "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+        "currency": "USDC",
+        "deliverableSpec": "A CSV with one row per invoice: invoice, date, vendor, total. Ten invoices plus the header row.",
+        "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+        "title": "Invoice line-item extraction, batch 21"
+      },
+      "claim": "The vendor names do not match the agreed spelling: one required vendor is missing, so I offer 35% of the batch.",
+      "statement": "All ten invoices and their totals are present. One vendor trades under a shorter name than the agreed spelling; I ask 75% for the batch.",
+      "bundle": {
+        "artifacts": [],
+        "claim": "The vendor names do not match the agreed spelling: one required vendor is missing, so I offer 35% of the batch.",
+        "deliverable": {
+          "content": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+          "contentHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+        },
+        "deliverableHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146",
+        "jobId": 4,
+        "submittedAt": "2026-12-30T10:30:34.950Z",
+        "termsHash": "029d0d1010a2f22a725ce3b09c78920e85b41f767e8d4eaf051f547aaa6301c3",
+        "version": 1
+      },
+      "response": {
+        "artifacts": [],
+        "deliverable": {
+          "content": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+          "contentHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+        },
+        "disputeHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+        "jobId": 4,
+        "statement": "All ten invoices and their totals are present. One vendor trades under a shorter name than the agreed spelling; I ask 75% for the batch.",
+        "submittedAt": "2026-12-30T10:30:39.982Z",
+        "version": 1
+      }
+    },
+    {
+      "jobId": 5,
+      "flow": "accept",
+      "title": "Mobile-app release notes, batch 03",
+      "amount": "0.25",
+      "amountUnits": "2500000",
+      "buyer": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+      "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "state": "Settled",
+      "createdAt": "2026-12-30T11:38:17.330Z",
+      "terms": {
+        "title": "Mobile-app release notes, batch 03",
+        "deliverableSpec": "A Markdown file with release notes for three fixes: login timeout, offline sync and export.",
+        "acceptanceCriteria": [
+          {
+            "id": "c1",
+            "text": "The notes cover the login timeout fix",
+            "weight": 40,
+            "check": {
+              "type": "contains",
+              "all": [
+                "Login timeout"
+              ]
+            }
+          },
+          {
+            "id": "c2",
+            "text": "The notes cover offline sync and export",
+            "weight": 60,
+            "check": {
+              "type": "contains",
+              "all": [
+                "Offline sync",
+                "Export"
+              ]
+            }
+          }
+        ],
+        "amount": "0.25",
+        "currency": "USDC",
+        "buyer": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+        "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+      },
+      "termsHash": "f22d50fc8a866a2aa2835b29c1e2b39488f30f56726a31f42896a9a15d8e5298",
+      "deliverable": {
+        "text": "# Release notes — mobile app, batch 03\n\n## Login timeout\nThe sign-in screen now waits 30 seconds before it asks for a new code.\n\n## Offline sync\nDrafts saved without a connection upload in order when the app comes back online.\n\n## Export\nThe export button now writes one CSV file per workspace.\n",
+        "hash": "f58de41aa8f189f458f22a2b81f0bd4731a993b5d7415e54caf1bc502120e5e5"
+      },
+      "disputeHash": null,
+      "responseHash": null,
+      "steps": [
+        {
+          "step": "create_job (mandate)",
+          "actor": "agent",
+          "label": "create_job (mandate)",
+          "tx": "aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961",
+          "ledger": 6521400,
+          "at": "2026-12-30T11:37:42.826Z"
+        },
+        {
+          "step": "deliver",
+          "actor": "seller",
+          "label": "deliver",
+          "tx": "7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267",
+          "ledger": 6521401,
+          "at": "2026-12-30T11:37:49.864Z"
+        },
+        {
+          "step": "accept_delivery (mandate)",
+          "actor": "agent",
+          "label": "accept_delivery (mandate)",
+          "tx": "aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d",
+          "ledger": 6521402,
+          "at": "2026-12-30T11:37:54.250Z"
+        },
+        {
+          "step": "withdraw",
+          "actor": "seller",
+          "label": "withdraw",
+          "tx": "16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3",
+          "ledger": 6521405,
+          "at": "2026-12-30T11:38:08.265Z"
+        }
+      ],
+      "withdrawals": {
+        "seller": "2437500",
+        "sellerTx": "16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3"
+      },
+      "mandate": {
+        "contractId": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+        "principal": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+        "agent": "GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW",
+        "perJobCap": "3000000",
+        "totalBudget": "5000000",
+        "spent": "2500000",
+        "unspentReturned": "2500000",
+        "expiresAt": 1799235446,
+        "setTx": "e568a49425ff7d66894d29071d04aecb2c759f5ccfa27f583f08f474b692d2ef",
+        "createTx": "aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961",
+        "acceptTx": "aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d",
+        "revokeTx": "45c4efe66082839a5672d0a0b8dcb37b62f7f2e749cd952e3421db61fe8683c6",
+        "refusals": [
+          "create_job: 0.31 USDC job (per-job cap is 0.30 USDC) -> AbovePerJobCap (#12)",
+          "create_job: 0.10 USDC job to a seller that is not on the allowed list -> SellerNotAllowed (#14)",
+          "create_job: 0.10 USDC job by the agent key after the principal revoked the mandate -> MandateRevoked (#9)"
+        ]
+      }
+    }
+  ],
+  "activity": [
+    {
+      "at": "2026-12-28T20:22:43.366Z",
+      "jobId": 1,
+      "actor": "buyer",
+      "action": "job created",
+      "tx": "0944e5aaa0d2a81f23f60816ef9438fb2ea908da3d3d29330ef23c0c9023f6fd"
+    },
+    {
+      "at": "2026-12-28T20:22:47.745Z",
+      "jobId": 1,
+      "actor": "buyer",
+      "action": "funded 5.00 USDC into escrow",
+      "tx": "b72f089b53e949c178e73dd8ae7c862eb2f7f3d14c570b784f383e4a2e126f6f"
+    },
+    {
+      "at": "2026-12-28T20:22:52.172Z",
+      "jobId": 1,
+      "actor": "seller",
+      "action": "delivered translated labels",
+      "tx": "187d4d0bef59211b87d4ffb0344828a53560ebe98f62604a4c6f3e4eb4b2c8a9"
+    },
+    {
+      "at": "2026-12-28T20:22:59.810Z",
+      "jobId": 1,
+      "actor": "buyer",
+      "action": "disputed the delivery, offered 30%, posted the 0.25 USDC bond",
+      "tx": "4e9a33d00c6abb0eed7c3ee9b215ab0ad3506da235752f8a711a15b60dc8d552"
+    },
+    {
+      "at": "2026-12-28T20:23:02.437Z",
+      "jobId": 1,
+      "actor": "seller",
+      "action": "answered the dispute and asked 80%",
+      "tx": "9442ed1764a210e9fabeaae9e46796cb0ec4262320720f46ba9b4babb1eb248a"
+    },
+    {
+      "at": "2026-12-28T20:23:15.594Z",
+      "jobId": 1,
+      "actor": "arbiter",
+      "action": "ruled 75% to the seller by rule (band 6000-8000 bps, offers 3000-8000)",
+      "tx": "6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23"
+    },
+    {
+      "at": "2026-12-28T20:23:22.506Z",
+      "jobId": 1,
+      "actor": "seller",
+      "action": "withdrew 3.62 USDC",
+      "tx": "78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0"
+    },
+    {
+      "at": "2026-12-28T20:23:26.865Z",
+      "jobId": 1,
+      "actor": "buyer",
+      "action": "withdrew 1.12 USDC",
+      "tx": "8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6"
+    },
+    {
+      "at": "2026-12-28T20:24:03.241Z",
+      "jobId": 2,
+      "actor": "buyer",
+      "action": "job created",
+      "tx": "bcdde7aebabe712786d0104a72d7a15c74c2f8d92cc5ef54b910fd4dd741a8a2"
+    },
+    {
+      "at": "2026-12-28T20:24:07.803Z",
+      "jobId": 2,
+      "actor": "buyer",
+      "action": "funded 1.00 USDC into escrow",
+      "tx": "4b1ce9a1e4169ced05414e2c60c5d86db244b1cbd73c3e3e3270336ed35dd61b"
+    },
+    {
+      "at": "2026-12-28T20:24:12.259Z",
+      "jobId": 2,
+      "actor": "seller",
+      "action": "delivered label batch",
+      "tx": "fb9a4ec2153aeda2773fa9c7e647db45f6bade481e54c31df283fedcde20b24f"
+    },
+    {
+      "at": "2026-12-28T20:24:19.205Z",
+      "jobId": 2,
+      "actor": "buyer",
+      "action": "accepted the delivery",
+      "tx": "e7aa584a0a2f39c027c8589b53cb19ee50061c372b27ac1e1a37944cbbc7a9c9"
+    },
+    {
+      "at": "2026-12-28T20:24:21.944Z",
+      "jobId": 2,
+      "actor": "seller",
+      "action": "withdrew 0.97 USDC",
+      "tx": "6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e"
+    },
+    {
+      "at": "2026-12-28T20:24:26.955Z",
+      "jobId": 3,
+      "actor": "buyer",
+      "action": "job created",
+      "tx": "c64dcfdf6fb69472dff87d228835d8af719aff73fd7f5d974010bb04a83eff83"
+    },
+    {
+      "at": "2026-12-28T20:24:33.899Z",
+      "jobId": 3,
+      "actor": "buyer",
+      "action": "funded 0.50 USDC into escrow",
+      "tx": "5ba565944a70da3e803bae45d438746d9023cb12b02b9068c25c2381f90be6b1"
+    },
+    {
+      "at": "2026-12-28T20:25:18.045Z",
+      "jobId": 3,
+      "actor": "keeper",
+      "action": "refunded the buyer after the missed deadline",
+      "tx": "fdeb1660cafb02529141107f3f6b94a6f46ec0b98d6f13c230eae243e467a569"
+    },
+    {
+      "at": "2026-12-28T20:25:22.551Z",
+      "jobId": 3,
+      "actor": "buyer",
+      "action": "withdrew 0.50 USDC",
+      "tx": "b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c"
+    },
+    {
+      "at": "2026-12-30T10:30:28.604Z",
+      "jobId": 4,
+      "actor": "buyer",
+      "action": "job created and funded through the engine API",
+      "tx": "a148611efab45e1d7d83c8f79cdd22b0b13039e303f3e18d6f02015daffebdf2"
+    },
+    {
+      "at": "2026-12-30T10:30:34.280Z",
+      "jobId": 4,
+      "actor": "seller",
+      "action": "delivered through the engine API",
+      "tx": "79de33853357cba2ae15b4e5843f36a5fce14d432527c767d0afcd06cf74b4bd"
+    },
+    {
+      "at": "2026-12-30T10:30:39.348Z",
+      "jobId": 4,
+      "actor": "buyer",
+      "action": "disputed the delivery and offered 35%",
+      "tx": "7d7c6078cf43d0f8fb84e0a4129f5749681af1b71f0b3ad973b70a26a07af90d"
+    },
+    {
+      "at": "2026-12-30T10:30:44.346Z",
+      "jobId": 4,
+      "actor": "seller",
+      "action": "answered the dispute and asked 75%",
+      "tx": "2c70eec941114976be123424a346fd406d8035450427c500833581c7fc16c3b9"
+    },
+    {
+      "at": "2026-12-30T10:30:55.843Z",
+      "jobId": 4,
+      "actor": "arbiter",
+      "action": "ruled 70% to the seller by rule",
+      "tx": "bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d"
+    },
+    {
+      "at": "2026-12-30T10:31:08.160Z",
+      "jobId": 4,
+      "actor": "seller",
+      "action": "withdrew 0.55 USDC",
+      "tx": "674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa"
+    }
+  ],
+  "mandate": {
+    "contractId": "CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27",
+    "version": "1.0.0",
+    "principal": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+    "agent": "GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW",
+    "allowedSeller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+    "perJobCap": "3000000",
+    "totalBudget": "5000000",
+    "spent": "2500000",
+    "unspentReturned": "2500000",
+    "remaining": "2500000",
+    "createdAt": 1798630652,
+    "expiresAt": 1799235446,
+    "revoked": true,
+    "active": false,
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "escrow": "CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2",
+    "jobId": 5,
+    "refusals": [
+      {
+        "call": "create_job",
+        "attempt": "0.31 USDC job (per-job cap is 0.30 USDC)",
+        "expected": "AbovePerJobCap",
+        "code": 12,
+        "error": "AbovePerJobCap (#12): create_job: HostError: Error(Contract, #12)",
+        "sent": false
+      },
+      {
+        "call": "create_job",
+        "attempt": "0.10 USDC job to a seller that is not on the allowed list",
+        "expected": "SellerNotAllowed",
+        "code": 14,
+        "error": "SellerNotAllowed (#14): create_job: HostError: Error(Contract, #14)",
+        "sent": false
+      },
+      {
+        "call": "create_job",
+        "attempt": "0.10 USDC job by the agent key after the principal revoked the mandate",
+        "expected": "MandateRevoked",
+        "code": 9,
+        "error": "MandateRevoked (#9): create_job: HostError: Error(Contract, #9)",
+        "sent": false
+      }
+    ],
+    "txs": {
+      "set": "e568a49425ff7d66894d29071d04aecb2c759f5ccfa27f583f08f474b692d2ef",
+      "revoke": "45c4efe66082839a5672d0a0b8dcb37b62f7f2e749cd952e3421db61fe8683c6",
+      "create": "aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961",
+      "accept": "aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d",
+      "sweep": null
+    },
+    "recordedAt": "2026-12-30T11:38:19.875Z"
+  }
+}
