@@ -1,0 +1,102 @@
+{
+  "jobId": 2,
+  "flow": "accept",
+  "title": "Product-label localisation, batch 14",
+  "amount": "1.00",
+  "amountUnits": "10000000",
+  "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+  "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+  "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+  "state": "Settled",
+  "createdAt": "2026-12-28T20:24:22.579Z",
+  "terms": {
+    "title": "Product-label localisation, batch 14",
+    "deliverableSpec": "A CSV with one row per product: sku, label_en, label_fr. Five products, header included.",
+    "acceptanceCriteria": [
+      {
+        "id": "c1",
+        "text": "The file lists at least five products",
+        "weight": 60,
+        "check": {
+          "type": "count",
+          "unit": "lines",
+          "min": 6
+        }
+      },
+      {
+        "id": "c2",
+        "text": "The French labels use the agreed vocabulary",
+        "weight": 40,
+        "check": {
+          "type": "contains",
+          "all": [
+            "Souris sans fil",
+            "Clavier compact"
+          ]
+        }
+      }
+    ],
+    "amount": "1.00",
+    "currency": "USDC",
+    "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+    "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+  },
+  "termsHash": "dea7be02f3f784f35d793f003197d600a9bbdcb0760e49ab918c6f250e5b6bad",
+  "deliverable": {
+    "text": "sku,label_en,label_fr\nA-101,Wireless mouse,Souris sans fil\nA-102,Compact keyboard,Clavier compact\nA-103,USB-C charger,Chargeur USB-C\nA-104,Laptop stand,Support pour ordinateur portable\nA-105,Desk lamp,Lampe de bureau\n",
+    "hash": "2360ba26e5ed7f262035a6a677179a5bb35173c57770201e4e836acf815dca24"
+  },
+  "disputeHash": null,
+  "responseHash": null,
+  "steps": [
+    {
+      "step": "create",
+      "actor": "buyer",
+      "label": "create",
+      "tx": "bcdde7aebabe712786d0104a72d7a15c74c2f8d92cc5ef54b910fd4dd741a8a2",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bcdde7aebabe712786d0104a72d7a15c74c2f8d92cc5ef54b910fd4dd741a8a2",
+      "ledger": 6493156,
+      "at": "2026-12-28T20:24:03.241Z"
+    },
+    {
+      "step": "fund",
+      "actor": "buyer",
+      "label": "fund",
+      "tx": "4b1ce9a1e4169ced05414e2c60c5d86db244b1cbd73c3e3e3270336ed35dd61b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4b1ce9a1e4169ced05414e2c60c5d86db244b1cbd73c3e3e3270336ed35dd61b",
+      "ledger": 6493157,
+      "at": "2026-12-28T20:24:07.803Z"
+    },
+    {
+      "step": "deliver",
+      "actor": "seller",
+      "label": "deliver",
+      "tx": "fb9a4ec2153aeda2773fa9c7e647db45f6bade481e54c31df283fedcde20b24f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fb9a4ec2153aeda2773fa9c7e647db45f6bade481e54c31df283fedcde20b24f",
+      "ledger": 6493158,
+      "at": "2026-12-28T20:24:12.259Z"
+    },
+    {
+      "step": "accept",
+      "actor": "buyer",
+      "label": "accept",
+      "tx": "e7aa584a0a2f39c027c8589b53cb19ee50061c372b27ac1e1a37944cbbc7a9c9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e7aa584a0a2f39c027c8589b53cb19ee50061c372b27ac1e1a37944cbbc7a9c9",
+      "ledger": 6493159,
+      "at": "2026-12-28T20:24:19.205Z"
+    },
+    {
+      "step": "withdraw",
+      "actor": "seller",
+      "label": "withdraw",
+      "tx": "6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e",
+      "ledger": 6493160,
+      "at": "2026-12-28T20:24:21.944Z"
+    }
+  ],
+  "withdrawals": {
+    "seller": "9750000",
+    "sellerTx": "6151ab85d4e91a9af89fb3d79030261cc75542a29ef4d509d076ced8a052d28e"
+  }
+}
