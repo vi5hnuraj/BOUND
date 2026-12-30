@@ -1,0 +1,308 @@
+{
+  "jobId": 1,
+  "flow": "dispute",
+  "title": "Menu translation and label localisation (EN -> FR)",
+  "amount": "5.00",
+  "amountUnits": "50000000",
+  "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+  "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+  "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+  "state": "Settled",
+  "createdAt": "2026-12-28T20:23:27.491Z",
+  "burnerAddresses": {
+    "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+    "treasury": "GDDH7FZXTMNY7WJ743J7HK7NMZ5OJBMQMY4SJRLNWTO2CNKQZ7AVRGG3"
+  },
+  "terms": {
+    "title": "Menu translation and label localisation (EN -> FR)",
+    "deliverableSpec": "A JSON object with a `job` field and a `labels` object holding name, price, description, allergens and category in French, using the agreed product vocabulary.",
+    "acceptanceCriteria": [
+      {
+        "id": "c1",
+        "text": "All six label fields are present and non-empty",
+        "weight": 40,
+        "check": {
+          "type": "jsonKeys",
+          "keys": [
+            "job",
+            "labels.name",
+            "labels.price",
+            "labels.description",
+            "labels.allergens",
+            "labels.category"
+          ]
+        }
+      },
+      {
+        "id": "c2",
+        "text": "The label file uses the agreed product strings",
+        "weight": 30,
+        "check": {
+          "type": "contains",
+          "all": [
+            "Croque Monsieur",
+            "12,50 €",
+            "Sans gluten"
+          ]
+        }
+      },
+      {
+        "id": "c3",
+        "text": "The translation reads naturally to a French customer",
+        "weight": 30
+      }
+    ],
+    "amount": "5.00",
+    "currency": "USDC",
+    "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+    "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+  },
+  "termsHash": "536be2b6c195b7a134a89c6d92ff618891c9e60f2627f6482d0135427b4a63d5",
+  "deliverable": {
+    "text": "{\n  \"job\": \"menu-translation\",\n  \"labels\": {\n    \"name\": \"Croque Monsieur\",\n    \"price\": \"12,50 €\",\n    \"description\": \"Sandwich grillé au jambon et au fromage, nappé de béchamel\",\n    \"allergens\": \"gluten, lait\",\n    \"category\": \"Sandwichs\"\n  }\n}",
+    "hash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c"
+  },
+  "claim": "The delivery is incomplete: one required string is missing. The menu lists the allergens without the agreed \"Sans gluten\" note, so I will only pay 30% for the labels as delivered.",
+  "statement": "All six label fields were translated and the category was localised. The source menu I received had no gluten-free item, so the agreed \"Sans gluten\" string was not in the data. I ask 80% for the work delivered.",
+  "bundle": {
+    "version": 1,
+    "jobId": 1,
+    "termsHash": "536be2b6c195b7a134a89c6d92ff618891c9e60f2627f6482d0135427b4a63d5",
+    "deliverableHash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c",
+    "claim": "The delivery is incomplete: one required string is missing. The menu lists the allergens without the agreed \"Sans gluten\" note, so I will only pay 30% for the labels as delivered.",
+    "deliverable": {
+      "content": "{\n  \"job\": \"menu-translation\",\n  \"labels\": {\n    \"name\": \"Croque Monsieur\",\n    \"price\": \"12,50 €\",\n    \"description\": \"Sandwich grillé au jambon et au fromage, nappé de béchamel\",\n    \"allergens\": \"gluten, lait\",\n    \"category\": \"Sandwichs\"\n  }\n}",
+      "contentHash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c"
+    },
+    "artifacts": [
+      {
+        "kind": "text",
+        "label": "Agreed product strings",
+        "content": "Croque Monsieur | 12,50 € | Sans gluten",
+        "contentHash": "da324b45af8604220ec0c5bbacaf18562384165d16116a280070061345ca16dc"
+      }
+    ],
+    "submittedAt": "2026-12-28T20:22:52.173Z"
+  },
+  "response": {
+    "version": 1,
+    "jobId": 1,
+    "disputeHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+    "statement": "All six label fields were translated and the category was localised. The source menu I received had no gluten-free item, so the agreed \"Sans gluten\" string was not in the data. I ask 80% for the work delivered.",
+    "deliverable": {
+      "content": "{\n  \"job\": \"menu-translation\",\n  \"labels\": {\n    \"name\": \"Croque Monsieur\",\n    \"price\": \"12,50 €\",\n    \"description\": \"Sandwich grillé au jambon et au fromage, nappé de béchamel\",\n    \"allergens\": \"gluten, lait\",\n    \"category\": \"Sandwichs\"\n  }\n}",
+      "contentHash": "41c531636c6a2015ded0cf516f190bb9d5cd5317e7023481f44402a56a67d10c"
+    },
+    "artifacts": [
+      {
+        "kind": "metric",
+        "label": "Fields translated",
+        "content": "6 of 6 label fields present; 2 of 3 agreed product strings present",
+        "contentHash": "4e300f4b1e675b5d8041884d1f211e86e2213132f6ef2c75d4b9bcf0a037e32e"
+      }
+    ],
+    "submittedAt": "2026-12-28T20:22:59.810Z"
+  },
+  "disputeHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+  "responseHash": "64bee41d3dd42bf3b8c1df8d707763361282b12e90950ab1846b987ac0064d68",
+  "steps": [
+    {
+      "step": "create",
+      "actor": "buyer",
+      "label": "create",
+      "tx": "0944e5aaa0d2a81f23f60816ef9438fb2ea908da3d3d29330ef23c0c9023f6fd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0944e5aaa0d2a81f23f60816ef9438fb2ea908da3d3d29330ef23c0c9023f6fd",
+      "ledger": 6493140,
+      "at": "2026-12-28T20:22:43.365Z"
+    },
+    {
+      "step": "fund",
+      "actor": "buyer",
+      "label": "fund",
+      "tx": "b72f089b53e949c178e73dd8ae7c862eb2f7f3d14c570b784f383e4a2e126f6f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b72f089b53e949c178e73dd8ae7c862eb2f7f3d14c570b784f383e4a2e126f6f",
+      "ledger": 6493141,
+      "at": "2026-12-28T20:22:47.745Z"
+    },
+    {
+      "step": "deliver",
+      "actor": "seller",
+      "label": "deliver",
+      "tx": "187d4d0bef59211b87d4ffb0344828a53560ebe98f62604a4c6f3e4eb4b2c8a9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/187d4d0bef59211b87d4ffb0344828a53560ebe98f62604a4c6f3e4eb4b2c8a9",
+      "ledger": 6493142,
+      "at": "2026-12-28T20:22:52.172Z"
+    },
+    {
+      "step": "dispute",
+      "actor": "buyer",
+      "label": "dispute",
+      "tx": "4e9a33d00c6abb0eed7c3ee9b215ab0ad3506da235752f8a711a15b60dc8d552",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4e9a33d00c6abb0eed7c3ee9b215ab0ad3506da235752f8a711a15b60dc8d552",
+      "ledger": 6493143,
+      "at": "2026-12-28T20:22:59.101Z"
+    },
+    {
+      "step": "respond",
+      "actor": "seller",
+      "label": "respond",
+      "tx": "9442ed1764a210e9fabeaae9e46796cb0ec4262320720f46ba9b4babb1eb248a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9442ed1764a210e9fabeaae9e46796cb0ec4262320720f46ba9b4babb1eb248a",
+      "ledger": 6493144,
+      "at": "2026-12-28T20:23:02.437Z"
+    },
+    {
+      "step": "resolve",
+      "actor": "arbiter",
+      "label": "resolve",
+      "tx": "6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23",
+      "ledger": 6493146,
+      "at": "2026-12-28T20:23:15.594Z"
+    },
+    {
+      "step": "withdraw",
+      "actor": "seller",
+      "label": "withdraw",
+      "tx": "78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0",
+      "ledger": 6493148,
+      "at": "2026-12-28T20:23:22.506Z"
+    },
+    {
+      "step": "withdraw",
+      "actor": "buyer",
+      "label": "withdraw",
+      "tx": "8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6",
+      "ledger": 6493149,
+      "at": "2026-12-28T20:23:26.865Z"
+    }
+  ],
+  "arbitration": {
+    "engine": "rules",
+    "model": "rules-bounded/1",
+    "verdict": {
+      "jobId": 1,
+      "sellerAwardBps": 7500,
+      "evidenceHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+      "rationaleHash": "b32c3b4cd1dc8dba9218b5958e2735d2ef923740207746ec7742253fc4fecf8d",
+      "issuedAt": 1798489381,
+      "validUntil": 1798575784
+    },
+    "ruling": {
+      "jobId": 1,
+      "sellerAwardBps": 7500,
+      "evidenceHash": "3862a8882d7c9f219ae7e54ba89af792bc7a7342968b8b4ccbadad381c66c950",
+      "rationaleHash": "b32c3b4cd1dc8dba9218b5958e2735d2ef923740207746ec7742253fc4fecf8d",
+      "issuedAt": 1798489381,
+      "validUntil": 1798575784,
+      "rationale": "Settled by rule: checked criteria were decided by their agreed checks, unchecked weight split at the midpoint, and the result was held inside the range both parties offered. c1 \"All six label fields are present and non-empty\" (jsonKeys, weight 40): met; 6 of 6 required keys present. c2 \"The label file uses the agreed product strings\" (contains, weight 30): earned 0.67; 2 of 3 required strings present; missing \"Sans gluten\". c3 \"The translation reads naturally to a French customer\" (weight 30): open; no check was agreed for it, so it splits at the midpoint. Integrity: the buyer's copy hashes to the delivery committed on chain, and the terms hash matches the job. Verified credit 60.00 of 100 weight, 30 open; band 6000-8000 bps; ruling 7500 bps of the disputed amount, i.e. 75.0% to the seller of \"Menu translation and label localisation (EN -> FR)\" (job 1).",
+      "model": "rules-bounded/1",
+      "band": {
+        "lowBps": 6000,
+        "highBps": 9000,
+        "center": 7500
+      },
+      "boundedBand": {
+        "lowBps": 6000,
+        "highBps": 8000,
+        "center": 7500
+      },
+      "offers": {
+        "lowBps": 3000,
+        "highBps": 8000
+      },
+      "clamped": false,
+      "flags": []
+    },
+    "digest": "e51cc19f018245d9c1b8a581333f344f666739eb3b0bf52511c52586142df471",
+    "onChainDigest": "e51cc19f018245d9c1b8a581333f344f666739eb3b0bf52511c52586142df471",
+    "certified": true,
+    "offers": {
+      "lowBps": 3000,
+      "highBps": 8000
+    },
+    "band": {
+      "lowBps": 6000,
+      "highBps": 9000,
+      "center": 7500
+    },
+    "boundedBand": {
+      "lowBps": 6000,
+      "highBps": 8000,
+      "center": 7500
+    },
+    "clamped": false,
+    "flags": [],
+    "notes": [
+      "the parties' offers [3000, 8000] narrowed the rule band [6000, 9000] to [6000, 8000]",
+      "30 of 100 weight had no check; it splits at the midpoint of the band",
+      "money moved as predicted: seller 3.62 USDC, buyer 1.12 USDC, fee 0.50 USDC"
+    ],
+    "signals": {
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "All six label fields are present and non-empty",
+          "weight": 40,
+          "kind": "check",
+          "check": "jsonKeys",
+          "credit": 1,
+          "passed": true,
+          "evidence": "6 of 6 required keys present"
+        },
+        {
+          "id": "c2",
+          "text": "The label file uses the agreed product strings",
+          "weight": 30,
+          "kind": "check",
+          "check": "contains",
+          "credit": 0.6666666666666666,
+          "passed": false,
+          "evidence": "2 of 3 required strings present; missing \"Sans gluten\""
+        },
+        {
+          "id": "c3",
+          "text": "The translation reads naturally to a French customer",
+          "weight": 30,
+          "kind": "unchecked",
+          "evidence": "no check was agreed for it, so it splits at the midpoint"
+        }
+      ],
+      "totalWeight": 100,
+      "checkedWeight": 70,
+      "earnedWeight": 60,
+      "openWeight": 30,
+      "artifactsDeclared": 1,
+      "artifactsVerifiable": 1,
+      "evidenceStrength": 1,
+      "integrity": {
+        "termsHashMatches": true,
+        "deliverableHashMatches": true
+      },
+      "scoredCopy": "buyer",
+      "sellerResponded": true
+    },
+    "money": {
+      "amount": "50000000",
+      "bond": "2500000",
+      "bondToSeller": "0",
+      "arbitrationFee": "5000000",
+      "arbitrationFeeBps": 500,
+      "sellerAmount": "36250000",
+      "buyerAmount": "11250000"
+    },
+    "tx": {
+      "hash": "6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23",
+      "ledger": 6493146
+    },
+    "explorer": "https://stellar.expert/explorer/testnet/tx/6f5920aba825937c6c367e628c3f32b6d16545c41804c28e581c1ceb30296c23"
+  },
+  "withdrawals": {
+    "seller": "36250000",
+    "buyer": "11250000",
+    "sellerTx": "78bd0696d27253e105f78d18c73a306a81116c230c2b51a01562bbb0dd47d6b0",
+    "buyerTx": "8cecca85de414f0a35b15077a218344a6e892dafd3abca928d02ac888fb48bd6"
+  }
+}
