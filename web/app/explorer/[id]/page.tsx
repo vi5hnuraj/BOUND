@@ -1,0 +1,16 @@
+import { JobWorkspace } from '@/components/job-workspace';
+import { getJobSafe } from '@/lib/view';
+import type { Metadata } from 'next';
+
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const data = getJobSafe(Number(id));
+  return { title: data ? `Job #${data.receipt.jobId} · ${data.receipt.title}` : 'Job not found' };
+}
+
+export default async function ExplorerJobPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <JobWorkspace jobId={Number(id)} />;
+}
