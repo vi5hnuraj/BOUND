@@ -1,0 +1,79 @@
+{
+  "jobId": 3,
+  "flow": "refund",
+  "title": "Receipt OCR cleanup, batch 07",
+  "amount": "0.50",
+  "amountUnits": "5000000",
+  "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+  "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+  "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+  "state": "Refunded",
+  "deliveryDeadline": 1798489507,
+  "createdAt": "2026-12-28T20:25:23.202Z",
+  "terms": {
+    "title": "Receipt OCR cleanup, batch 07",
+    "deliverableSpec": "A cleaned CSV of 40 receipt rows with date, merchant and total columns.",
+    "acceptanceCriteria": [
+      {
+        "id": "c1",
+        "text": "Forty receipt rows are present",
+        "weight": 1,
+        "check": {
+          "type": "count",
+          "unit": "lines",
+          "min": 41
+        }
+      }
+    ],
+    "amount": "0.50",
+    "currency": "USDC",
+    "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+    "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+  },
+  "termsHash": "f7d82f6c570d8dcf97fd530c9b15c3923bf0491b9cf723783d3bb7117702200c",
+  "deliverable": null,
+  "disputeHash": null,
+  "responseHash": null,
+  "steps": [
+    {
+      "step": "create",
+      "actor": "buyer",
+      "label": "create",
+      "tx": "c64dcfdf6fb69472dff87d228835d8af719aff73fd7f5d974010bb04a83eff83",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c64dcfdf6fb69472dff87d228835d8af719aff73fd7f5d974010bb04a83eff83",
+      "ledger": 6493161,
+      "at": "2026-12-28T20:24:26.955Z"
+    },
+    {
+      "step": "fund",
+      "actor": "buyer",
+      "label": "fund",
+      "tx": "5ba565944a70da3e803bae45d438746d9023cb12b02b9068c25c2381f90be6b1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5ba565944a70da3e803bae45d438746d9023cb12b02b9068c25c2381f90be6b1",
+      "ledger": 6493162,
+      "at": "2026-12-28T20:24:33.899Z"
+    },
+    {
+      "step": "refund_expired",
+      "actor": "buyer",
+      "label": "refund_expired",
+      "tx": "fdeb1660cafb02529141107f3f6b94a6f46ec0b98d6f13c230eae243e467a569",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fdeb1660cafb02529141107f3f6b94a6f46ec0b98d6f13c230eae243e467a569",
+      "ledger": 6493171,
+      "at": "2026-12-28T20:25:18.045Z"
+    },
+    {
+      "step": "withdraw",
+      "actor": "buyer",
+      "label": "withdraw",
+      "tx": "b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c",
+      "ledger": 6493172,
+      "at": "2026-12-28T20:25:22.551Z"
+    }
+  ],
+  "withdrawals": {
+    "buyer": "5000000",
+    "buyerTx": "b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c"
+  }
+}
