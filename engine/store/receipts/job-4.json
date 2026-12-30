@@ -1,0 +1,272 @@
+{
+  "jobId": 4,
+  "flow": "dispute",
+  "state": "Settled",
+  "title": "Invoice line-item extraction, batch 21",
+  "amount": "1.00",
+  "amountUnits": "10000000",
+  "termsHash": "029d0d1010a2f22a725ce3b09c78920e85b41f767e8d4eaf051f547aaa6301c3",
+  "deliverable": {
+    "text": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+    "hash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+  },
+  "disputeHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+  "responseHash": "c7195ed95f560154fa30bab04dfe1b10f4f74a41b45e16d3ab49888d62744a96",
+  "steps": [
+    {
+      "step": "create",
+      "actor": "buyer",
+      "label": "create",
+      "tx": "c24714be235ef69eff6454b21107dbef889f3d8aeaa97d29270fd321ff91a868",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c24714be235ef69eff6454b21107dbef889f3d8aeaa97d29270fd321ff91a868",
+      "ledger": null,
+      "at": "2026-12-30T10:30:15.413Z"
+    },
+    {
+      "step": "fund",
+      "actor": "buyer",
+      "label": "fund",
+      "tx": "a148611efab45e1d7d83c8f79cdd22b0b13039e303f3e18d6f02015daffebdf2",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a148611efab45e1d7d83c8f79cdd22b0b13039e303f3e18d6f02015daffebdf2",
+      "ledger": null,
+      "at": "2026-12-30T10:30:15.413Z"
+    },
+    {
+      "step": "deliver",
+      "actor": "seller",
+      "label": "deliver",
+      "tx": "79de33853357cba2ae15b4e5843f36a5fce14d432527c767d0afcd06cf74b4bd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/79de33853357cba2ae15b4e5843f36a5fce14d432527c767d0afcd06cf74b4bd",
+      "ledger": null,
+      "at": "2026-12-30T10:30:15.413Z"
+    },
+    {
+      "step": "dispute",
+      "actor": "buyer",
+      "label": "dispute",
+      "tx": "7d7c6078cf43d0f8fb84e0a4129f5749681af1b71f0b3ad973b70a26a07af90d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7d7c6078cf43d0f8fb84e0a4129f5749681af1b71f0b3ad973b70a26a07af90d",
+      "ledger": null,
+      "at": "2026-12-30T10:30:15.413Z"
+    },
+    {
+      "step": "respond",
+      "actor": "seller",
+      "label": "respond",
+      "tx": "2c70eec941114976be123424a346fd406d8035450427c500833581c7fc16c3b9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2c70eec941114976be123424a346fd406d8035450427c500833581c7fc16c3b9",
+      "ledger": null,
+      "at": "2026-12-30T10:30:15.413Z"
+    },
+    {
+      "step": "resolve",
+      "actor": "arbiter",
+      "label": "resolve",
+      "tx": "bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d",
+      "ledger": 6520598,
+      "at": "2026-12-30T10:30:15.413Z"
+    },
+    {
+      "step": "withdraw",
+      "actor": "seller",
+      "label": "withdraw",
+      "tx": "674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa",
+      "ledger": null,
+      "at": "2026-12-30T10:30:15.413Z"
+    }
+  ],
+  "arbitration": {
+    "engine": "rules",
+    "model": "rules-bounded/1",
+    "verdict": {
+      "jobId": 4,
+      "sellerAwardBps": 7000,
+      "evidenceHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+      "rationaleHash": "bc93557a6ed6b3af1ee7aa4d4bb9b40a93b218f9a87fe367cb0afe3824ee41f1",
+      "issuedAt": 1798626642,
+      "validUntil": 1798713046
+    },
+    "ruling": {
+      "jobId": 4,
+      "sellerAwardBps": 7000,
+      "evidenceHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+      "rationaleHash": "bc93557a6ed6b3af1ee7aa4d4bb9b40a93b218f9a87fe367cb0afe3824ee41f1",
+      "issuedAt": 1798626642,
+      "validUntil": 1798713046,
+      "rationale": "Settled by rule: checked criteria were decided by their agreed checks, unchecked weight split at the midpoint, and the result was held inside the range both parties offered. c1 \"The CSV lists ten invoice rows\" (count, weight 40): met; 11 lines, within the agreed 11+. c2 \"The vendor names use the agreed spelling\" (contains, weight 30): earned 0.50; 1 of 2 required strings present; missing \"Acme Office\". c3 \"The totals add up to the invoice amounts\" (weight 30): open; no check was agreed for it, so it splits at the midpoint. Integrity: the buyer's copy hashes to the delivery committed on chain, and the terms hash matches the job. Verified credit 55.00 of 100 weight, 30 open; band 5500-7500 bps; ruling 7000 bps of the disputed amount, i.e. 70.0% to the seller of \"Invoice line-item extraction, batch 21\" (job 4).",
+      "model": "rules-bounded/1",
+      "band": {
+        "lowBps": 5500,
+        "highBps": 8500,
+        "center": 7000
+      },
+      "boundedBand": {
+        "lowBps": 5500,
+        "highBps": 7500,
+        "center": 7000
+      },
+      "offers": {
+        "lowBps": 3500,
+        "highBps": 7500
+      },
+      "clamped": false,
+      "flags": []
+    },
+    "digest": "4487672906eeb0e9561aa3d2e8cbaf9d26f81ba9c08369013610222fb5fb3521",
+    "onChainDigest": "4487672906eeb0e9561aa3d2e8cbaf9d26f81ba9c08369013610222fb5fb3521",
+    "certified": true,
+    "offers": {
+      "lowBps": 3500,
+      "highBps": 7500
+    },
+    "band": {
+      "lowBps": 5500,
+      "highBps": 8500,
+      "center": 7000
+    },
+    "boundedBand": {
+      "lowBps": 5500,
+      "highBps": 7500,
+      "center": 7000
+    },
+    "clamped": false,
+    "flags": [],
+    "notes": [
+      "the parties' offers [3500, 7500] narrowed the rule band [5500, 8500] to [5500, 7500]",
+      "30 of 100 weight had no check; it splits at the midpoint of the band",
+      "money moved as predicted: seller 0.55 USDC, buyer 0.00 USDC, fee 0.50 USDC"
+    ],
+    "signals": {
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "The CSV lists ten invoice rows",
+          "weight": 40,
+          "kind": "check",
+          "check": "count",
+          "credit": 1,
+          "passed": true,
+          "evidence": "11 lines, within the agreed 11+"
+        },
+        {
+          "id": "c2",
+          "text": "The vendor names use the agreed spelling",
+          "weight": 30,
+          "kind": "check",
+          "check": "contains",
+          "credit": 0.5,
+          "passed": false,
+          "evidence": "1 of 2 required strings present; missing \"Acme Office\""
+        },
+        {
+          "id": "c3",
+          "text": "The totals add up to the invoice amounts",
+          "weight": 30,
+          "kind": "unchecked",
+          "evidence": "no check was agreed for it, so it splits at the midpoint"
+        }
+      ],
+      "totalWeight": 100,
+      "checkedWeight": 70,
+      "earnedWeight": 55,
+      "openWeight": 30,
+      "artifactsDeclared": 0,
+      "artifactsVerifiable": 0,
+      "evidenceStrength": 1,
+      "integrity": {
+        "termsHashMatches": true,
+        "deliverableHashMatches": true
+      },
+      "scoredCopy": "buyer",
+      "sellerResponded": true
+    },
+    "money": {
+      "amount": "10000000",
+      "bond": "500000",
+      "bondToSeller": "0",
+      "arbitrationFee": "5000000",
+      "arbitrationFeeBps": 500,
+      "sellerAmount": "5500000",
+      "buyerAmount": "0"
+    },
+    "tx": {
+      "hash": "bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d",
+      "ledger": 6520598
+    },
+    "explorer": "https://stellar.expert/explorer/testnet/tx/bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d"
+  },
+  "withdrawals": {
+    "seller": "5500000",
+    "sellerTx": "674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa"
+  },
+  "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+  "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+  "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+  "createdAt": "2026-12-30T10:30:15.413Z",
+  "terms": {
+    "acceptanceCriteria": [
+      {
+        "check": {
+          "min": 11,
+          "type": "count",
+          "unit": "lines"
+        },
+        "id": "c1",
+        "text": "The CSV lists ten invoice rows",
+        "weight": 40
+      },
+      {
+        "check": {
+          "all": [
+            "Northwind Supply",
+            "Acme Office"
+          ],
+          "type": "contains"
+        },
+        "id": "c2",
+        "text": "The vendor names use the agreed spelling",
+        "weight": 30
+      },
+      {
+        "id": "c3",
+        "text": "The totals add up to the invoice amounts",
+        "weight": 30
+      }
+    ],
+    "amount": "1.00",
+    "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+    "currency": "USDC",
+    "deliverableSpec": "A CSV with one row per invoice: invoice, date, vendor, total. Ten invoices plus the header row.",
+    "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+    "title": "Invoice line-item extraction, batch 21"
+  },
+  "claim": "The vendor names do not match the agreed spelling: one required vendor is missing, so I offer 35% of the batch.",
+  "statement": "All ten invoices and their totals are present. One vendor trades under a shorter name than the agreed spelling; I ask 75% for the batch.",
+  "bundle": {
+    "artifacts": [],
+    "claim": "The vendor names do not match the agreed spelling: one required vendor is missing, so I offer 35% of the batch.",
+    "deliverable": {
+      "content": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+      "contentHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+    },
+    "deliverableHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146",
+    "jobId": 4,
+    "submittedAt": "2026-12-30T10:30:34.950Z",
+    "termsHash": "029d0d1010a2f22a725ce3b09c78920e85b41f767e8d4eaf051f547aaa6301c3",
+    "version": 1
+  },
+  "response": {
+    "artifacts": [],
+    "deliverable": {
+      "content": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+      "contentHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+    },
+    "disputeHash": "1692f7bc9e752a076dc4ea22ee68a62a582a80c91960c21221998727d75cfdba",
+    "jobId": 4,
+    "statement": "All ten invoices and their totals are present. One vendor trades under a shorter name than the agreed spelling; I ask 75% for the batch.",
+    "submittedAt": "2026-12-30T10:30:39.982Z",
+    "version": 1
+  }
+}
