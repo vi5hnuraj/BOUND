@@ -1,4 +1,4 @@
-import { Address, Contract, Keypair, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
+import { Address, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative } from '@stellar/stellar-sdk';
 import {
   basicNodeSigner,
   type AssembledTransaction,
@@ -274,6 +274,37 @@ export class Escrow {
       throw new Error(`balance read failed for ${account}: ${text}`);
     }
     return BigInt(scValToNative(sim.result.retval));
+  }
+
+  /// Transfer USDC from `kp` to another account. Used by the Testnet faucet to
+  /// give a new browser owner account a small USDC balance.
+  async transferUsdc(kp: Keypair, to: string, amount: bigint): Promise<SentInfo> {
+    const server = this.server;
+    const source = await server.getAccount(kp.publicKey());
+    const tx = new TransactionBuilder(source, { fee: '1000000', networkPassphrase: this.cfg.networkPassphrase })
+      .addOperation(
+        new Contract(this.cfg.usdcSacId).call(
+          'transfer',
+          new Address(kp.publicKey()).toScVal(),
+          new Address(to).toScVal(),
+          nativeToScVal(amount, { type: 'i128' }),
+        ),
+      )
+      .setTimeout(60)
+      .build();
+    const prepared = await server.prepareTransaction(tx);
+    prepared.sign(kp);
+    const sent = await server.sendTransaction(prepared);
+    if (sent.status !== 'PENDING' && sent.status !== 'DUPLICATE') {
+      throw new Error(`USDC transfer was not accepted (status ${sent.status}): ${JSON.stringify(sent.errorResult ?? '').slice(0, 300)}`);
+    }
+    for (let i = 0; i < 30; i += 1) {
+      const got = await server.getTransaction(sent.hash);
+      if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, ledger: got.ledger ?? null };
+      if (got.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`USDC transfer ${sent.hash} failed on chain`);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new Error(`USDC transfer ${sent.hash} was not confirmed in time`);
   }
 
   // ------------------------------------------------------------------ writes

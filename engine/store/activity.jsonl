@@ -42,3 +42,5 @@
 {"at":"2026-12-31T10:26:18.055Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GDCS77…; 0.10 USDC unspent returned","tx":"eff4137642477cba1b560a3e957457be277d53c0b0f862464c60699d37a426ba"}
 {"at":"2026-12-31T10:27:58.370Z","jobId":0,"actor":"principal","action":"gave agent key GBTWCM… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job","tx":"77564601a25d553a62277d1b6764d70b1199ab98b5d2c78a6b68d12ffe0229bb"}
 {"at":"2026-12-31T10:28:09.659Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GBTWCM…; 0.10 USDC unspent returned","tx":"ac1061ab7a7c56914fd6abc1b41a34f5d7e43d59dd09543e924e404225b760cb"}
+{"at":"2026-12-31T10:53:33.741Z","jobId":0,"actor":"owner","action":"faucet: funded owner account GCOKV6… with 0.15 Testnet USDC","tx":"b810979c0212ebb9fa8232d102d7ce6ef0239dafde784b728795b538c8fa3cf9"}
+{"at":"2026-12-31T11:08:09.577Z","jobId":0,"actor":"owner","action":"faucet: funded owner account GA3R7U… with 0.15 Testnet USDC","tx":"61bc53c9e5cd2df75f7275b60064ca6a22afa04de8f3deb060da26b8ecbc9dc0"}

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { adjudicate, RefusalError } from './adjudicate.js';
 import { canonicalize, caseIntegrity, hashCanonical, hashText, type Criterion, type EvidenceCase, type JobTerms } from './canonical.js';
 import { Escrow } from './chain.js';
-import { formatUnits, loadConfig, parseUnits, type Config } from './config.js';
+import { formatUnits, loadConfig, parseUnits, TESTNET_USDC_ISSUER, type Config } from './config.js';
 import { Mandate, MandateError, loadMandateConfig, type MandateRuntime } from './mandate.js';
 import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readCase, readReceipt, writeCase } from './store.js';
 import {
@@ -80,6 +80,11 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
     return {
       configured: true,
       network: 'testnet',
+      rpcUrl: cfg.rpcUrl,
+      networkPassphrase: cfg.networkPassphrase,
+      usdcSacId: cfg.usdcSacId,
+      usdcIssuer: TESTNET_USDC_ISSUER,
+      usdcDecimals: cfg.usdcDecimals,
       contractId: mandateRt.contractId,
       version: await mandate.version(),
       agent,
@@ -119,6 +124,77 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
           { ok: true, network: 'testnet', contractId: cfg.contractId, mandateContractId: mandateRt?.contractId ?? null, engine: 'rules', ...stats },
           origin,
         );
+        return;
+      }
+
+      // ------------------------------------------------- testnet faucet
+
+      // POST /api/faucet/friendbot — create and fund a new browser owner account
+      // with XLM from Stellar's Testnet Friendbot (no extension, no wallet).
+      if (method === 'POST' && url.pathname === '/api/faucet/friendbot') {
+        const body = (await readBody(request)) as { account?: string };
+        const account = typeof body.account === 'string' ? body.account.trim() : '';
+        if (!/^G[A-Z2-7]{55}$/.test(account)) throw new Error('account must be a G... Stellar address');
+        const server = escrow.server;
+        let exists = true;
+        try {
+          await server.getAccount(account);
+        } catch {
+          exists = false;
+        }
+        if (exists) {
+          send(response, 200, { ok: true, account, xlm: 'already_funded' }, origin);
+          return;
+        }
+        const res = await fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(account)}`);
+        if (!res.ok) {
+          const text = (await res.text().catch(() => '')).slice(0, 300);
+          throw new Error(`Friendbot refused the account: ${res.status} ${text}`);
+        }
+        let ready = false;
+        for (let i = 0; i < 25; i += 1) {
+          try {
+            await server.getAccount(account);
+            ready = true;
+            break;
+          } catch {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+        }
+        if (!ready) throw new Error('Friendbot funded the account but it is not readable yet; try again in a moment');
+        send(response, 201, { ok: true, account, xlm: 'friendbot', sponsor: 'Stellar Testnet Friendbot' }, origin);
+        return;
+      }
+
+      // POST /api/faucet — give a browser owner account a small Testnet USDC
+      // grant from the recorded buyer account (the account needs a USDC
+      // trustline first; the browser adds it before calling this route).
+      if (method === 'POST' && url.pathname === '/api/faucet') {
+        const body = (await readBody(request)) as { account?: string; amount?: string };
+        const account = typeof body.account === 'string' ? body.account.trim() : '';
+        if (!/^G[A-Z2-7]{55}$/.test(account)) throw new Error('account must be a G... Stellar address');
+        const amount = body.amount === undefined ? parseUnits('0.15', cfg.usdcDecimals) : parseUnits(String(body.amount), cfg.usdcDecimals);
+        if (amount <= 0n) throw new Error('amount must be positive');
+        if (amount > parseUnits('0.50', cfg.usdcDecimals)) throw new Error('the faucet gives at most 0.50 USDC');
+        let sent: { hash: string; ledger: number | null };
+        try {
+          sent = await escrow.transferUsdc(cfg.buyer, account, amount);
+        } catch (error) {
+          const text = error instanceof Error ? error.message : String(error);
+          if (/#13\b/.test(text) || /trustline/i.test(text)) {
+            throw new Error('the account needs a USDC trustline before it can receive Testnet USDC');
+          }
+          throw error;
+        }
+        const balance = await escrow.balanceOf(account);
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId: 0,
+          actor: 'owner',
+          action: `faucet: funded owner account ${account.slice(0, 6)}… with ${formatUnits(amount, cfg.usdcDecimals)} Testnet USDC`,
+          tx: sent.hash,
+        });
+        send(response, 201, { ok: true, account, usdc: amount.toString(), usdcTx: sent.hash, usdcBalance: balance.toString() }, origin);
         return;
       }
 
@@ -545,7 +621,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         {
           error: 'not_found',
           message:
-            'GET /health, /api/config, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity, /api/mandate, /paid/rule-analysis; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id, /api/mandate, /api/mandate/{revoke,close,pay}',
+            'GET /health, /api/config, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity, /api/mandate, /paid/rule-analysis; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id, /api/mandate, /api/mandate/{revoke,close,pay}, /api/faucet',
         },
         origin,
       );

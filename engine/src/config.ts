@@ -9,6 +9,9 @@ export const CASES_DIR = path.join(STORE_DIR, 'cases');
 export const RECEIPTS_DIR = path.join(STORE_DIR, 'receipts');
 
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
+/// Issuer of the classic Testnet USDC asset behind the USDC SAC. A new Stellar
+/// account needs a trustline to this asset before it can hold Testnet USDC.
+export const TESTNET_USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 
 dotenv.config({ path: path.join(ENGINE_DIR, '.env'), quiet: true });
 
