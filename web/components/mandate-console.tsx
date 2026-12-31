@@ -292,7 +292,7 @@ export function MandateConsole({
           perDayCap: perDayCap.trim(),
           perJobCap: perJobCap.trim(),
           expiresInSeconds: Math.round(minutes * 60),
-          allowedSeller: allowedSeller.trim() || null,
+          allowedSeller: seller || null,
         }),
       });
       const body = (await response.json().catch(() => ({}))) as { pair?: Pair; message?: string; error?: string };
@@ -311,18 +311,24 @@ export function MandateConsole({
   const jobUnits = toUnits(perJobCap);
   const dayUnits = toUnits(perDayCap);
   const minutes = Number(expiryMinutes);
-  const validLimits =
+  const seller = allowedSeller.trim();
+  const validAmounts =
     budgetUnits !== null &&
     jobUnits !== null &&
     dayUnits !== null &&
     BigInt(jobUnits) > 0n &&
-    BigInt(dayUnits) > 0n &&
-    BigInt(budgetUnits) > 0n &&
     BigInt(jobUnits) <= BigInt(dayUnits) &&
-    BigInt(dayUnits) <= BigInt(budgetUnits) &&
-    Number.isFinite(minutes) &&
-    minutes >= 1 &&
-    G_ADDRESS.test(allowedSeller.trim());
+    BigInt(dayUnits) <= BigInt(budgetUnits);
+  // What stops these limits from being signed, or null. The seller is optional,
+  // as it is in the contract: an ask without one leaves the field empty.
+  const limitsProblem = !validAmounts
+    ? 'Use positive amounts with per job ≤ per day ≤ total budget.'
+    : !(Number.isFinite(minutes) && minutes >= 1)
+      ? 'Set an expiry of at least 1 minute.'
+      : seller !== '' && !G_ADDRESS.test(seller)
+        ? 'The allowed seller must be a full Stellar address: G and 55 more characters.'
+        : null;
+  const validLimits = limitsProblem === null;
 
   async function copy(value: string, which: 'owner' | 'key' | 'secret' | 'link') {
     try {
@@ -633,7 +639,7 @@ export function MandateConsole({
         per_day_cap: BigInt(dayUnits!),
         total_budget: BigInt(budgetUnits!),
         expires_at: BigInt(expiresAt),
-        allowed_seller: allowedSeller.trim(),
+        allowed_seller: seller || undefined,
       };
       const hash =
         owner.kind === 'device'
@@ -928,7 +934,7 @@ export function MandateConsole({
             </label>
           </div>
           <label className={FIELD}>
-            Allowed seller
+            Allowed seller (empty means any)
             <input className="input font-mono !text-[12.5px]" aria-label="Allowed seller" value={allowedSeller} onChange={(event) => setAllowedSeller(event.target.value.trim())} spellCheck={false} />
           </label>
           <button
@@ -942,10 +948,9 @@ export function MandateConsole({
           {!owner ? (
             <p className="text-[13px] leading-relaxed text-fg-3">Create and fund your owner account in step 01 first.</p>
           ) : null}
-          {!validLimits ? (
-            <p className="text-[13px] leading-relaxed text-fg-3">
-              Use positive amounts with per job ≤ per day ≤ total budget and a whole number of minutes.
-            </p>
+          {limitsProblem ? <p className="text-[13px] leading-relaxed text-fail">{limitsProblem}</p> : null}
+          {seller === '' ? (
+            <p className="text-[13px] leading-relaxed text-pip">No seller set: this agent may pay any seller, inside the limits above.</p>
           ) : null}
           <p className="text-[13px] leading-relaxed text-fg-3">
             {owner?.kind === 'passkey'
