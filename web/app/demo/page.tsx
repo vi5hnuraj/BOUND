@@ -185,7 +185,7 @@ export default function DemoPage() {
       ) : null}
 
       <section className="flex flex-col gap-5">
-        <Eyebrow>Two more flows, same contract</Eyebrow>
+        <Eyebrow>The other jobs, same contract</Eyebrow>
         <div className="grid gap-px bg-line hairline md:grid-cols-2">
           {others.map((job) => (
             <article key={job.jobId} className="flex flex-col gap-3 bg-ink p-6">
@@ -198,6 +198,8 @@ export default function DemoPage() {
               <p className="text-[14px] leading-relaxed text-fg-2">
                 {job.flow === 'accept'
                   ? `A clean ${job.amount} USDC delivery: created, funded, delivered and accepted inside the review window. The seller pulled ${amount(job.withdrawals.seller)} USDC; the ${amount(snapshot.config.maxJobAmount) !== '0.00' && snapshot.config.platformFeeBps ? `${snapshot.config.platformFeeBps / 100}% platform fee` : 'platform fee'} stays a pull credit for the treasury.`
+                  : job.arbitration
+                  ? `A ${job.amount} USDC job the buyer disputed. The buyer offered ${job.arbitration.ruling.offers.lowBps / 100}%, the seller asked ${job.arbitration.ruling.offers.highBps / 100}%, and the rule landed at ${job.arbitration.ruling.sellerAwardBps / 100}%. The seller pulled ${amount(job.withdrawals.seller)} USDC.`
                   : `A ${job.amount} USDC job whose seller missed the delivery deadline. After the deadline, refund_expired returned the full amount to the buyer, who pulled ${amount(job.withdrawals.buyer)} USDC.`}
               </p>
               <div className="mt-auto flex flex-wrap gap-2 pt-2">
