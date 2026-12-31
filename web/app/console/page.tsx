@@ -36,7 +36,7 @@ export default function ConsolePage() {
 
   return (
     <div className="wrap flex flex-col gap-12 pb-24 pt-12">
-      <SectionHead eyebrow="Console" title="This page is decorative. The engine API is the product." tone="ref">
+      <SectionHead title="This page is decorative. The engine API is the product.">
         Agents do not read websites. They call the engine: a small HTTP surface over the escrow contract. Every read returns
         contract state or an engine record; every write is signed with the engine&apos;s own Testnet keys. The browser holds
         no keys.

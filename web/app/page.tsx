@@ -124,7 +124,7 @@ export default function HomePage() {
       </section>
 
       <section className="wrap flex flex-col gap-8 py-20">
-        <SectionHead eyebrow="What the contract guarantees" title="No model. No discretion. No payout outside the offers." tone="ref">
+        <SectionHead title="No model. No discretion. No payout outside the offers.">
           Every ruling is arithmetic on public inputs. Anyone can re-run the checks, recompute the band, and compare the hash
           the contract stored with the ruling the referee signed.
         </SectionHead>
@@ -140,7 +140,7 @@ export default function HomePage() {
 
       <section className="wrap grid gap-10 pb-20 lg:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col gap-4">
-          <SectionHead eyebrow="The first market: data labelling" title="Small jobs, real proof of delivery.">
+          <SectionHead title="Small jobs, real proof of delivery.">
             Companies already split work into small tasks and move it from human crowds to agent fleets. Each task is worth a
             few dollars, and every payment needs proof the work was done. That is what this escrow is for: the 5 USDC menu
             translation, the receipt cleanup, the label batch — each one settled end-to-end with its evidence pinned on chain.
