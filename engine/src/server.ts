@@ -6,6 +6,7 @@ import { canonicalize, caseIntegrity, hashCanonical, hashText, type Criterion, t
 import { Escrow } from './chain.js';
 import { formatUnits, loadConfig, parseUnits, TESTNET_USDC_ISSUER, type Config } from './config.js';
 import { Mandate, MandateError, loadMandateConfig, type MandateRuntime } from './mandate.js';
+import { relayPasskeyTx, type RelayRequest } from './relay.js';
 import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readCase, readReceipt, writeCase } from './store.js';
 import {
   X402_DESCRIPTION,
@@ -172,7 +173,9 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       if (method === 'POST' && url.pathname === '/api/faucet') {
         const body = (await readBody(request)) as { account?: string; amount?: string };
         const account = typeof body.account === 'string' ? body.account.trim() : '';
-        if (!/^G[A-Z2-7]{55}$/.test(account)) throw new Error('account must be a G... Stellar address');
+        // G... accounts (device keys) and C... smart accounts (passkey wallets).
+        if (!/^(G|C)[A-Z2-7]{55}$/.test(account)) throw new Error('account must be a G... or C... Stellar address');
+        let isContract = account.startsWith('C');
         const amount = body.amount === undefined ? parseUnits('0.15', cfg.usdcDecimals) : parseUnits(String(body.amount), cfg.usdcDecimals);
         if (amount <= 0n) throw new Error('amount must be positive');
         if (amount > parseUnits('0.50', cfg.usdcDecimals)) throw new Error('the faucet gives at most 0.50 USDC');
@@ -182,7 +185,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         } catch (error) {
           const text = error instanceof Error ? error.message : String(error);
           if (/#13\b/.test(text) || /trustline/i.test(text)) {
-            throw new Error('the account needs a USDC trustline before it can receive Testnet USDC');
+            throw new Error(isContract ? 'the smart account cannot receive Testnet USDC right now' : 'the account needs a USDC trustline before it can receive Testnet USDC');
           }
           throw error;
         }
@@ -195,6 +198,31 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
           tx: sent.hash,
         });
         send(response, 201, { ok: true, account, usdc: amount.toString(), usdcTx: sent.hash, usdcBalance: balance.toString() }, origin);
+        return;
+      }
+
+      // ------------------------------------------------- passkey relayer
+
+      // POST /api/relay — fee relayer for passkey smart wallets. The browser
+      // signs the auth entries with a WebAuthn passkey; this route checks the
+      // host function, signs the outer envelope with the buyer key (fee payer)
+      // and submits. It accepts only mandate `set_mandate`/`revoke` calls and
+      // Passkey Kit wallet deploys.
+      if (method === 'POST' && url.pathname === '/api/relay') {
+        if (!mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the passkey relayer.');
+        const body = (await readBody(request)) as RelayRequest;
+        const relayed = await relayPasskeyTx(escrow, cfg, mandateRt.contractId, body);
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId: 0,
+          actor: 'owner',
+          action:
+            relayed.action === 'create_wallet'
+              ? 'passkey wallet deployed (relayer paid the fee)'
+              : `passkey owner signed ${relayed.action} (relayer paid the fee)`,
+          tx: relayed.hash,
+        });
+        send(response, 201, { ok: true, hash: relayed.hash, ledger: relayed.ledger, action: relayed.action }, origin);
         return;
       }
 

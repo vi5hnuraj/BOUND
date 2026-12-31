@@ -44,3 +44,8 @@
 {"at":"2026-12-31T10:28:09.659Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GBTWCM…; 0.10 USDC unspent returned","tx":"ac1061ab7a7c56914fd6abc1b41a34f5d7e43d59dd09543e924e404225b760cb"}
 {"at":"2026-12-31T10:53:33.741Z","jobId":0,"actor":"owner","action":"faucet: funded owner account GCOKV6… with 0.15 Testnet USDC","tx":"b810979c0212ebb9fa8232d102d7ce6ef0239dafde784b728795b538c8fa3cf9"}
 {"at":"2026-12-31T11:08:09.577Z","jobId":0,"actor":"owner","action":"faucet: funded owner account GA3R7U… with 0.15 Testnet USDC","tx":"61bc53c9e5cd2df75f7275b60064ca6a22afa04de8f3deb060da26b8ecbc9dc0"}
+{"at":"2026-12-31T11:43:09.138Z","jobId":0,"actor":"owner","action":"passkey wallet deployed (relayer paid the fee)","tx":"cffe64ea3ec36fd30184a3808476ddaea8f6a461862f2a94c95287c9d0233fdc"}
+{"at":"2026-12-31T11:44:53.081Z","jobId":0,"actor":"owner","action":"passkey wallet deployed (relayer paid the fee)","tx":"a70d82236adde3b4f4453e8f4eb5f1d26945db7a02e039bb35708dcc9382966b"}
+{"at":"2026-12-31T11:44:59.070Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CDQSFK… with 0.15 Testnet USDC","tx":"89a7e1b14ebff5e42789ffee92c6b9d75f56dfac2c4984407ef6029f6d550822"}
+{"at":"2026-12-31T11:45:09.038Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"c53cf88d56d21a309b5c0425d03a551c6d0cb83a0493b89a3b9cd9720e877ff3"}
+{"at":"2026-12-31T11:45:23.628Z","jobId":0,"actor":"owner","action":"passkey owner signed revoke (relayer paid the fee)","tx":"c3b0d09c955dfc1c4916f2a349d32f98f80b086fd4d6ee85f9140c5c5651b42a"}
