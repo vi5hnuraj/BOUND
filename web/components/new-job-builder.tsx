@@ -64,7 +64,7 @@ async function sha256Hex(text: string): Promise<string> {
 
 function splitList(value: string): string[] {
   return value
-    .split(/[\n,]/)
+    .split('\n')
     .map((item) => item.trim())
     .filter((item) => item.length > 0);
 }

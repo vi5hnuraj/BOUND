@@ -170,11 +170,14 @@ await check('/dashboard/new: terms hash preview updates when the terms change', 
 await check('/dashboard/new: adding a contains check adds the strings box and changes the hash again', async () => {
   const before = await page.locator('p.break-all').first().innerText();
   await page.locator('select.input').nth(1).selectOption('contains');
-  await page.getByLabel('Strings (one per line)').fill('Alice\nBob');
+  await page.getByLabel('Strings (one per line)').fill('Hello, Alice\nBob');
   await page.waitForFunction((previous) => {
     const value = document.querySelector('p.break-all')?.textContent ?? '';
     return /^[0-9a-f]{64}$/.test(value) && value !== previous;
   }, before, { timeout: 5000 });
+  // One string per line: a comma stays inside its string.
+  const terms = JSON.parse(await page.locator('details pre').first().textContent());
+  assert.deepEqual(terms.acceptanceCriteria[1].check.all, ['Hello, Alice', 'Bob']);
 });
 
 await check('/console lists the referee route', async () => {
