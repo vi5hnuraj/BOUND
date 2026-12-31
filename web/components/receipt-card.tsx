@@ -40,7 +40,8 @@ export function ReceiptCard({ job }: { job: Receipt }) {
   });
   const agrees =
     recomputed.sellerAmount.toString() === money.sellerAmount && recomputed.buyerAmount.toString() === money.buyerAmount;
-  const curl = `curl -s http://127.0.0.1:8787/api/jobs/${job.jobId} | jq '.receipt.arbitration.verdict'`;
+  const engineBase = process.env['NEXT_PUBLIC_ENGINE_URL'] ?? 'http://127.0.0.1:8787';
+  const curl = `curl -s ${engineBase}/api/jobs/${job.jobId} | jq '.receipt.arbitration.verdict'`;
 
   return (
     <div className="stage min-w-0">

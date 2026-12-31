@@ -50,7 +50,7 @@ const ENDPOINTS: Endpoint[] = [
   { method: 'GET', path: '/paid/rule-analysis', summary: 'x402 paid endpoint. Without X-PAYMENT it answers 402 with the price (0.01 USDC) and payTo; retry with base64 { tx } of a mandate pay_seller transaction for 200, the rule analysis and the X-PAYMENT-RESPONSE settlement header.' },
 ];
 
-const BASE = 'http://127.0.0.1:8787';
+const BASE = process.env['NEXT_PUBLIC_ENGINE_URL'] ?? 'http://127.0.0.1:8787';
 
 const START: [IconName, string, string, string][] = [
   ['play', 'Start the engine', 'cd engine && npm run server', 'Needs engine/.env with testnet keys. ENGINE_HOST selects the listen address (default 127.0.0.1, port 8787).'],
@@ -61,7 +61,7 @@ const START: [IconName, string, string, string][] = [
 const COMMANDS: [string, string][] = [
   ['cd engine && npm run demo -- --all', 'Runs the three testnet flows (dispute with rule, accept, refund after a missed deadline) and rewrites the snapshot these pages read.'],
   ['cd engine && npm run status', 'Reads the next job id, config and role balances from chain.'],
-  ['cd engine && npm run server', 'Starts the HTTP API on 127.0.0.1:8787.'],
+  ['cd engine && npm run server', `Starts the HTTP API locally on 127.0.0.1:8787. The hosted engine is ${BASE}.`],
 ];
 
 function Command({ value }: { value: string }) {
