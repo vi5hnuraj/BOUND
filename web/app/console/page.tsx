@@ -156,11 +156,11 @@ export default function ConsolePage() {
             <Eyebrow>Command line</Eyebrow>
             <div className="panel flex flex-col gap-3 p-5 text-[13.5px] text-fg-2">
               <p>
-                <code className="font-mono text-[12.5px] text-ref">cd engine &amp;&amp; npm run demo</code> — runs the three testnet flows
+                <code className="font-mono text-[12.5px] text-ref">cd engine &amp;&amp; npm run demo -- --all</code> — runs the three testnet flows
                 (dispute with rule, accept, refund after a missed deadline) and rewrites the snapshot these pages read.
               </p>
               <p>
-                <code className="font-mono text-[12.5px] text-ref">cd engine &amp;&amp; npm run cli status</code> — reads next job id,
+                <code className="font-mono text-[12.5px] text-ref">cd engine &amp;&amp; npm run status</code> — reads next job id,
                 config and role balances from chain.
               </p>
               <p>
