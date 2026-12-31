@@ -58,7 +58,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <div className="mt-3 flex items-center gap-2">
             <span className="label">termsHash</span>
             <Hash value={job.termsHash} head={12} tail={6} />
-            <Chip tone="ref">matches bundle pin</Chip>
+            {bundle.termsHash === job.termsHash ? <Chip tone="ref">matches bundle pin</Chip> : <Chip tone="fail">bundle names another hash</Chip>}
           </div>
           <pre className="code mt-3 max-h-[360px] overflow-auto text-[11.5px]">{prettyJson(terms)}</pre>
         </div>
@@ -97,7 +97,6 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               <div className="mt-3 flex items-center gap-2">
                 <span className="label">responseHash</span>
                 <Hash value={job.responseHash ?? ''} head={12} tail={6} />
-                <Chip tone="ref">matches bundle pin</Chip>
               </div>
               <p className="mt-3 text-[14px] leading-relaxed text-fg-2">
                 <span className="label mr-2">statement</span>
