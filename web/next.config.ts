@@ -1,7 +1,13 @@
+import path from 'node:path';
+
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The pages read the engine's records, which sit outside web/. A host only
+  // ships traced files, so name them here.
+  outputFileTracingRoot: path.join(process.cwd(), '..'),
+  outputFileTracingIncludes: { '/**': ['../engine/store/**/*'] },
   async headers() {
     return [
       {
