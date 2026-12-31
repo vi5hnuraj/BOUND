@@ -146,9 +146,10 @@ function splitSettlement(amount: bigint, bond: bigint, fee: bigint, sellerAwardB
 type EngineServer = { base: string; stop: () => Promise<void> };
 
 async function startEngine(port: number): Promise<EngineServer> {
-  const tsx = path.join(ENGINE_DIR, 'node_modules', '.bin', 'tsx');
+  const tsx = path.join(ENGINE_DIR, 'node_modules', 'tsx');
   if (!existsSync(tsx)) throw new Error(`tsx not found at ${tsx}; run "npm install" in engine/ first`);
-  const child = spawn(tsx, ['src/server.ts'], {
+  // Start Node itself: on Windows node_modules/.bin/tsx is a shell script that spawn cannot run.
+  const child = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
     cwd: ENGINE_DIR,
     env: { ...process.env, ENGINE_PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
