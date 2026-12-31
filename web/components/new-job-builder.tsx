@@ -73,12 +73,21 @@ const DECIMAL = /^\d+(\.\d+)?$/;
 
 /// The first thing that stops this form from becoming a job, or null. The terms
 /// record two decimals, so an amount with more would not match what is locked.
-function findProblem(form: { title: string; spec: string; amount: string; deliveryWindow: string; reviewWindow: string; rows: Row[]; maxJobAmount: string }): string | null {
+/// 1.00 USDC, or the most a hosted engine takes from the public if that is less.
+function startingAmount(publicCap: string | null): string {
+  const cap = Number(publicCap ?? '1');
+  return cap > 0 && cap < 1 ? (Math.floor(cap * 100 + 1e-6) / 100).toFixed(2) : '1.00';
+}
+
+function findProblem(form: { title: string; spec: string; amount: string; deliveryWindow: string; reviewWindow: string; rows: Row[]; maxJobAmount: string; publicCap: string | null }): string | null {
   if (form.title.trim() === '') return 'Add a title.';
   if (form.spec.trim() === '') return 'Describe what the seller must deliver.';
   const amount = form.amount.trim();
   if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) return 'Enter a positive amount with at most 2 decimals, like 1.00.';
   if (Number(amount) > Number(usdcAmount(form.maxJobAmount))) return `The contract refuses jobs over ${usdcAmount(form.maxJobAmount)} USDC.`;
+  if (form.publicCap !== null && Number(amount) > Number(form.publicCap)) {
+    return Number(form.publicCap) > 0 ? `This engine takes public jobs up to ${form.publicCap} USDC.` : 'This engine does not take public jobs.';
+  }
   if (Number(form.deliveryWindow) < 60) return 'The delivery window must be at least 60 seconds.';
   if (Number(form.reviewWindow) < 30 || Number(form.reviewWindow) > 2_592_000) return 'The review window must be between 30 seconds and 30 days (2592000).';
   for (const [index, row] of form.rows.entries()) {
@@ -162,7 +171,9 @@ export function NewJobBuilder({
 }) {
   const [title, setTitle] = useState('');
   const [spec, setSpec] = useState('');
-  const [amount, setAmount] = useState('1.00');
+  const [typedAmount, setAmount] = useState<string | null>(null);
+  const [publicCap, setPublicCap] = useState<string | null>(null);
+  const amount = typedAmount ?? startingAmount(publicCap);
   const [rows, setRows] = useState<Row[]>([{ ...EMPTY_ROW }]);
   const [deliveryWindow, setDeliveryWindow] = useState('7200');
   const [reviewWindow, setReviewWindow] = useState('3600');
@@ -173,6 +184,7 @@ export function NewJobBuilder({
 
   // Row keys never repeat, even after a row in the middle is removed.
   const nextKey = useRef(2);
+  const limitsAsked = useRef(false);
 
   const criteria = useMemo(() => buildCriteria(rows), [rows]);
 
@@ -201,10 +213,24 @@ export function NewJobBuilder({
   }, [terms]);
 
   const existingUnchecked = criteria.filter((criterion) => criterion.check === undefined).length;
-  const problem = findProblem({ title, spec, amount, deliveryWindow, reviewWindow, rows, maxJobAmount });
+  const problem = findProblem({ title, spec, amount, deliveryWindow, reviewWindow, rows, maxJobAmount, publicCap });
 
   function updateRow(index: number, patch: Partial<Row>) {
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  }
+
+  /// A hosted engine caps jobs from the public below the contract limit. Asked
+  /// when the form is first used, and again on the next field if it did not answer.
+  async function readEngineLimits() {
+    if (limitsAsked.current) return;
+    limitsAsked.current = true;
+    try {
+      const response = await fetch(`${engineUrl}/health`);
+      const body = (await response.json()) as { hosted?: boolean; limits?: { publicJobMaxUsdc?: string } };
+      setPublicCap(body.hosted ? (body.limits?.publicJobMaxUsdc ?? null) : null);
+    } catch {
+      limitsAsked.current = false;
+    }
   }
 
   async function submit() {
@@ -240,7 +266,7 @@ export function NewJobBuilder({
   }
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
+    <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]" onFocus={() => void readEngineLimits()}>
       <div className="flex min-w-0 flex-col gap-5">
         <Step n={1} title="Write the terms">
           <label className={FIELD}>

@@ -153,6 +153,18 @@ await check('/quote: 10.00 USDC accepted pays the seller 9.75 USDC', async () =>
 });
 
 await check('/dashboard/new: terms hash preview updates when the terms change', async () => {
+  // On a hosted engine the form starts at the public cap and refuses more.
+  await page.route('**/health', (route) =>
+    route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { hosted: true, limits: { publicJobMaxUsdc: '0.05' } } }),
+  );
+  await visit('/dashboard/new');
+  await page.getByLabel('Title').fill('Small job');
+  await page.waitForFunction(() => document.querySelector('input[inputmode="decimal"]')?.value === '0.05', null, { timeout: 5000 });
+  await page.getByLabel('Deliverable specification').fill('One line.');
+  await page.getByLabel('Amount (USDC)').fill('0.06');
+  await page.getByText('This engine takes public jobs up to 0.05 USDC.').waitFor({ timeout: 5000 });
+  await page.unroute('**/health');
+
   await visit('/dashboard/new');
   const hash = page.locator('p.break-all').first();
   await page.getByLabel('Title').fill('Transcribe ten sales calls');
