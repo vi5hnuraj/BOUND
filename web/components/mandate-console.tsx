@@ -838,7 +838,7 @@ export function MandateConsole({
             </button>
           ) : null}
           {validAgent && validLimits ? (
-            <button type="button" className="btn btn-sm self-start" onClick={() => void askForKey()} disabled={busy !== null}>
+            <button type="button" className="btn btn-sm h-auto min-h-[38px] max-w-full self-start whitespace-normal py-2 leading-snug" onClick={() => void askForKey()} disabled={busy !== null}>
               {busy === 'pair' ? 'Asking…' : 'Ask for a key (get a pair link)'}
             </button>
           ) : null}
@@ -886,7 +886,7 @@ export function MandateConsole({
           </label>
           <button
             type="button"
-            className="btn btn-ref self-start"
+            className="btn btn-ref h-auto min-h-[46px] max-w-full self-start whitespace-normal py-2.5 leading-snug"
             onClick={() => void approve()}
             disabled={busy !== null || !owner || !validAgent || !validLimits}
           >
