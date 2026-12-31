@@ -208,9 +208,9 @@ export function MandateConsole({
   const [agentAddr, setAgentAddr] = useState(defaultAgent);
   const [agentSecret, setAgentSecret] = useState('');
   const [copied, setCopied] = useState<'owner' | 'key' | 'secret' | null>(null);
-  const [totalBudget, setTotalBudget] = useState('0.10');
-  const [perJobCap, setPerJobCap] = useState('0.05');
-  const [perDayCap, setPerDayCap] = useState('0.05');
+  const [totalBudget, setTotalBudget] = useState('0.04');
+  const [perJobCap, setPerJobCap] = useState('0.02');
+  const [perDayCap, setPerDayCap] = useState('0.02');
   const [expiryMinutes, setExpiryMinutes] = useState('30');
   const [allowedSeller, setAllowedSeller] = useState(defaultSeller);
   const [busy, setBusy] = useState<'owner' | 'fund' | 'key' | 'approve' | 'revoke' | 'read' | 'pair' | null>(null);
@@ -496,8 +496,8 @@ export function MandateConsole({
   }
 
   /// Fund the owner account. Device key: XLM from Stellar Friendbot, the USDC
-  /// trustline signed in this tab, then 0.15 Testnet USDC from the engine
-  /// faucet. Passkey smart account: 0.15 Testnet USDC straight from the faucet
+  /// trustline signed in this tab, then 0.05 Testnet USDC from the engine
+  /// faucet. Passkey smart account: 0.05 Testnet USDC straight from the faucet
   /// (a smart account needs no XLM: the relayer pays fees).
   async function fundOwner() {
     if (!owner) return;
@@ -789,8 +789,8 @@ export function MandateConsole({
               ) : (
                 <p className="text-[13px] leading-relaxed text-fg-3">
                   {owner.kind === 'passkey'
-                    ? 'The faucet sends 0.15 Testnet USDC to your smart account. No XLM needed: the relayer pays fees.'
-                    : 'The faucet gives XLM from Stellar Friendbot and 0.15 Testnet USDC from the recorded buyer account. The browser adds the USDC trustline itself.'}
+                    ? 'The faucet sends 0.05 Testnet USDC to your smart account. No XLM needed: the relayer pays fees.'
+                    : 'The faucet gives XLM from Stellar Friendbot and 0.05 Testnet USDC from the recorded buyer account. The browser adds the USDC trustline itself.'}
                 </p>
               )}
             </>
