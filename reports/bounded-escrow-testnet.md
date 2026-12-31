@@ -1,6 +1,6 @@
 # Bound — Testnet evidence
 
-Recorded on Stellar Testnet on 2026-12-28/30 (snapshot `2026-12-30T11:38:19.875Z`).
+Recorded on Stellar Testnet on 2026-12-28/31 (snapshot `2026-12-31T10:03:35.570Z`).
 All hashes are Testnet transactions; open them at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 ## Network and contract
@@ -14,12 +14,13 @@ All hashes are Testnet transactions; open them at `https://stellar.expert/explor
 | WASM | 43,714 bytes, sha256 `fa395f9a247ee852d7967f0c2b07f4d3fed7ecce499a85b53ac4d3b8d9cb546d` |
 | Deploy tx | `34ebfea795e1ce8d793adb6bb1f6a75764858af85f80921b83f2bd5b5574a99b` |
 | USDC SAC (7 decimals) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
-| Agent mandate contract | `CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27` |
-| Mandate version | `1.0.0` |
-| Mandate WASM | 14,595 bytes, sha256 `29c56d84bc0cda2019632e1041907ce44ee23b1ddef09e753158df2dc72dc0c1` |
-| Mandate deploy tx | `5647200e6f43d556b225772e461e5c7d80e9f9316df8a2559e9829b4cac364ef` |
+| Agent mandate contract (v2) | `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T` |
+| Mandate version | `2.0.0` (daily cap + `pay_seller`) |
+| Mandate WASM | 17,250 bytes, sha256 `3dfe9c9ec8811864dd0cebb86a172264e88becdf8af233f3a287bb374b8d38c8` |
+| Mandate deploy tx | `f5e7a83f836802cde870cd2baf90133358e37899e53c2d8c732c335fa110548e` (WASM upload `0ebb949b8766bb694b430b6e2e1ddba6f753d87eedad450a903d2227de6a51a4`) |
+| Mandate v1 (job 5 only) | `CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27`, WASM 14,595 bytes sha256 `29c56d84…72dc0c1`, deploy tx `5647200e…c364ef` |
 
-Contract tests: 30 passing in `contracts/bounded_escrow` and 18 passing in `contracts/agent_mandate` (`cargo test` in each). The mandate was deployed with constructor arguments `token = USDC SAC`, `escrow = CDYVODIN…BVYY2`.
+Contract tests: 30 passing in `contracts/bounded_escrow` and 24 passing in `contracts/agent_mandate` (`cargo test` in each). The mandate was deployed with constructor arguments `token = USDC SAC`, `escrow = CDYVODIN…BVYY2`.
 
 ## Roles (Testnet, public addresses only)
 
@@ -31,7 +32,7 @@ Contract tests: 30 passing in `contracts/bounded_escrow` and 18 passing in `cont
 | Bonded referee | Referee | `GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST` |
 | Treasury | Treasury | `GDDH7FZXTMNY7WJ743J7HK7NMZ5OJBMQMY4SJRLNWTO2CNKQZ7AVRGG3` |
 | Delegated agent key | Scout | `GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW` (holds XLM for fees, no USDC) |
-| Agent mandate contract | Mandate | `CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27` |
+| Agent mandate contract (v2) | Mandate | `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T` (job 5 ran on v1 `CBGGJLS5…PRR27`) |
 
 ## Guardrails set by the owner
 
@@ -233,4 +234,40 @@ cd engine && npm run status
 curl -s http://127.0.0.1:8787/api/jobs/1 | jq '.receipt.arbitration | {digest, certified, verdict, money}'
 ```
 
-Raw files: `engine/store/snapshot.json`, `engine/store/receipts/job-1..5.json`, `engine/store/cases/job-1.{terms,evidence,response}.json`.
+Raw files: `engine/store/snapshot.json`, `engine/store/receipts/job-1..6.json`, `engine/store/cases/job-1.{terms,evidence,response}.json`.
+
+## Job 6 — agent mandate v2 (daily cap, x402-style paid call, expiry)
+
+Contract `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T` (version `2.0.0`). Terms: 0.50 USDC total budget, 0.25 USDC per job/payment, **0.30 USDC per day**, allowed seller Bolt, expiry 2026-12-31 10:03:16 UTC (75 seconds after set). Principal Peep; agent key Scout (`GBHSHJAW…ZQUW`), which holds no USDC.
+
+| Step | Detail | Tx |
+| --- | --- | --- |
+| `set_mandate` | 0.50 USDC moved into the mandate contract | `7cfafa1663df8f839d82cef273f4be206d21a8b49c1aeb6842d8971ff34db965` |
+| Refusal (simulated) | 0.26 USDC job -> `AbovePerJobCap #12` | — |
+| Refusal (simulated) | job to another seller -> `SellerNotAllowed #14` | — |
+| Refusal (simulated) | 0.26 USDC `pay_seller` -> `AbovePerJobCap #12` | — |
+| HTTP 402 challenge | `GET /paid/rule-analysis?jobId=1` -> `402` with price `100000` units (0.01 USDC), payTo Bolt, paid by the mandate contract | — |
+| Paid call | `pay_seller(agent, Bolt, 100000, memo)`; retry with `X-PAYMENT: base64({tx})` -> `200` with the certified 7500 bps ruling of job 1; same proof again -> `402` (replay refused) | `99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a` (ledger 6537534) |
+| Job create+fund via mandate | 0.25 USDC job 6 | `6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d` |
+| Daily cap refusal (simulated) | 0.01 + 0.25 = 0.26 USDC spent today; a 0.10 USDC job crosses the 0.30 daily cap while fitting the 0.50 budget -> `AboveDailyCap #20` | — |
+| Deliver | seller Bolt | `875b4c5612447206753c3aea48a0913934e8d3a1a9692038e6c96e190cd08c6e` |
+| Accept via mandate | agent key Scout | `b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45` |
+| Withdraw | seller pulled 0.24375 USDC | `301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05` |
+| Expiry | after the 75s expiry: `create_job` -> `MandateExpired #10`; `pay_seller` -> `MandateExpired #10` | — |
+| `close_expired` | anyone may close; 0.24 USDC unspent returned to the principal | `94b7f3a5a52941c71f6c0f4522b67a8cb11e684f090d7bf931e354fdb3888ab4` |
+
+Money: principal started with 1.575 USDC and ended with 1.31 USDC: spent exactly 0.26 USDC (0.01 paid call + 0.25 job). Seller ended with 7.64 USDC (0.01 paid call + 0.24375 job payout). Agent key 0 USDC. Mandate contract 0 USDC after close.
+
+Receipt: `engine/store/receipts/job-6.json`. Snapshot mandate block: `mandate` (perDayCap, daySpent, remainingToday, refusals including `AboveDailyCap #20` and `MandateExpired #10`, `payments`, `x402`, `txs.closeExpired`).
+
+## Balances at the snapshot (after job 6)
+
+| Account | USDC |
+| --- | --- |
+| buyer (principal) wallet | 1.31 |
+| seller wallet | 7.64 |
+| agent key (Scout) wallet | 0 |
+| mandate contract | 0 |
+| escrow (pull credits to treasury) | 1.03125 |
+| arbiter wallet / credit | 0 |
+| treasury wallet / credit | 0 |

@@ -7,7 +7,7 @@ Agents pay into escrow inside limits their owners set. Code checks what both sid
 Built for **Stellar Hacks: Full Orbit** (2026). Live on **Stellar Testnet**, Soroban contracts, native USDC.
 
 - Escrow contract: `CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2` — [explorer](https://stellar.expert/explorer/testnet/contract/CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2)
-- Agent mandate contract: `CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27` — [explorer](https://stellar.expert/explorer/testnet/contract/CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27)
+- Agent mandate contract (v2): `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T` — [explorer](https://stellar.expert/explorer/testnet/contract/CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T) (job #5 ran on the first deployment, `CBGGJLS5…`)
 - USDC on Testnet (SAC): `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
 - Code: https://github.com/vi5hnuraj/BOUND
 - License: MIT
@@ -24,7 +24,8 @@ Agent marketplaces, small task buyers and sellers, and teams that let an agent s
 
 ## How it works
 
-- **You set the limits.** A delegated agent key never holds USDC. The principal gives it an on-chain mandate in a separate contract: a total budget, a cap per job, one approved seller and an expiry. The agent key can only open, accept or dispute jobs through that contract, and the principal can revoke it at any time to get the unspent budget back. The chain enforces every limit.
+- **You set the limits.** A delegated agent key never holds USDC. The principal gives it an on-chain mandate in a separate contract: a total budget, a cap per job, a daily cap, one approved seller and an expiry. The agent key can open, accept or dispute jobs, or pay the approved seller directly, and the principal can revoke it at any time to get the unspent budget back. The chain enforces every limit. The Agents page has the full flow: the key is made in your browser, you approve the limits in one call, and you revoke in one tap.
+- **Agents pay per call too.** The engine serves an HTTP 402 (x402-style) paid endpoint, `GET /paid/rule-analysis`. Without payment it answers 402 with the price (0.01 USDC) and the allowed seller. The agent key calls `pay_seller` on the mandate to pay it; the retry carries the transaction hash in `X-PAYMENT`; the engine verifies the USDC transfer on chain and returns the rule analysis. The same payment is refused on replay, and the daily cap counts every paid call.
 - **Agents do the deals.** The buyer's agent locks USDC in escrow with a terms hash, a delivery deadline and a review window. The seller's agent delivers against the terms. On accept, the seller is credited and pulls the money in its own transaction. Every step is signed by the key that took it.
 - **Disputes settle by rule.** Each agreed check pays its share of the price. Anything no check can decide splits at the midpoint. The result is clamped between the buyer's offer and the seller's ask, and the contract rejects any award outside that range. The contract's own `verdict_digest` must equal the off-chain digest of the signed verdict.
 
@@ -69,7 +70,8 @@ Five jobs have run end to end on Testnet with real transactions. Open any hash a
 | #2 | Clean accept | 1.00 USDC | Buyer accepted, seller pulled 0.975 USDC |
 | #3 | Refund after missed deadline | 0.50 USDC | Full refund to buyer, pulled by buyer |
 | #4 | Dispute through the HTTP API | 1.00 USDC | Ruled 70% to seller, inside offers 35–75% |
-| #5 | Accept through the agent mandate | 0.25 USDC | Delegated key spent 0.25 of a 0.50 USDC on-chain budget; 0.25 returned on revoke |
+| #5 | Accept through the agent mandate (v1) | 0.25 USDC | Delegated key spent 0.25 of a 0.50 USDC on-chain budget; 0.25 returned on revoke |
+| #6 | Mandate v2: paid API call + job, then expiry | 0.25 USDC | 0.01 USDC x402-style paid call + 0.25 USDC job inside a 0.30 USDC daily cap; 0.24 returned at expiry |
 
 Key transactions:
 
@@ -80,6 +82,7 @@ Key transactions:
 | #3 | [`c64dcfdf…`](https://stellar.expert/explorer/testnet/tx/c64dcfdf6fb69472dff87d228835d8af719aff73fd7f5d974010bb04a83eff83) | — | refund [`fdeb1660…`](https://stellar.expert/explorer/testnet/tx/fdeb1660cafb02529141107f3f6b94a6f46ec0b98d6f13c230eae243e467a569) | — | — | [`b44b32db…`](https://stellar.expert/explorer/testnet/tx/b44b32db907772a8197bfcfd8af72c1aa6214a0a6d2300045cc456a09dfe5a2c) |
 | #4 | [`c24714be…`](https://stellar.expert/explorer/testnet/tx/c24714be235ef69eff6454b21107dbef889f3d8aeaa97d29270fd321ff91a868) | [`79de3385…`](https://stellar.expert/explorer/testnet/tx/79de33853357cba2ae15b4e5843f36a5fce14d432527c767d0afcd06cf74b4bd) | [`7d7c6078…`](https://stellar.expert/explorer/testnet/tx/7d7c6078cf43d0f8fb84e0a4129f5749681af1b71f0b3ad973b70a26a07af90d) | [`2c70eec9…`](https://stellar.expert/explorer/testnet/tx/2c70eec941114976be123424a346fd406d8035450427c500833581c7fc16c3b9) | **resolve** [`bef2b203…`](https://stellar.expert/explorer/testnet/tx/bef2b2035bc592056cb128186d21e87384d7ad089c9a954404135b081ce3474d) | [`674f3163…`](https://stellar.expert/explorer/testnet/tx/674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa) |
 | #5 | mandate **set** [`e568a494…`](https://stellar.expert/explorer/testnet/tx/e568a49425ff7d66894d29071d04aecb2c759f5ccfa27f583f08f474b692d2ef) · create+fund via mandate [`aa7272c1…`](https://stellar.expert/explorer/testnet/tx/aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961) | [`7d108ec3…`](https://stellar.expert/explorer/testnet/tx/7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267) | — | — | accept via mandate [`aa254f18…`](https://stellar.expert/explorer/testnet/tx/aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d) | seller [`16e2b7f1…`](https://stellar.expert/explorer/testnet/tx/16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3) · **revoke** [`45c4efe6…`](https://stellar.expert/explorer/testnet/tx/45c4efe66082839a5672d0a0b8dcb37b62f7f2e749cd952e3421db61fe8683c6) |
+| #6 | mandate **set** [`7cfafa16…`](https://stellar.expert/explorer/testnet/tx/7cfafa1663df8f839d82cef273f4be206d21a8b49c1aeb6842d8971ff34db965) · paid API call [`99eab634…`](https://stellar.expert/explorer/testnet/tx/99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a) · create+fund via mandate [`6964037f…`](https://stellar.expert/explorer/testnet/tx/6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d) | [`875b4c56…`](https://stellar.expert/explorer/testnet/tx/875b4c5612447206753c3aea48a0913934e8d3a1a9692038e6c96e190cd08c6e) | — | — | accept via mandate [`b275fe20…`](https://stellar.expert/explorer/testnet/tx/b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45) | seller [`30162463…`](https://stellar.expert/explorer/testnet/tx/301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05) · **close at expiry** [`94b7f3a5…`](https://stellar.expert/explorer/testnet/tx/94b7f3a5a52941c71f6c0f4522b67a8cb11e684f090d7bf931e354fdb3888ab4) |
 
 ### The headline ruling (job #1)
 
@@ -113,6 +116,21 @@ Three calls were refused by the live contract before any signature:
 
 Inside the policy Scout created and funded a 0.25 USDC job, accepted the delivery, Bolt pulled 0.24375 USDC, and the principal revoked: 0.25 USDC unspent came back. The principal spent exactly 0.25 USDC.
 
+### Job #6 (mandate v2: daily cap, paid API call, expiry)
+
+The v2 mandate contract adds a **daily cap** and a direct **`pay_seller`** call for per-call payments. The principal gave Scout a 0.50 USDC budget, 0.25 USDC per job, 0.30 USDC per day, only the seller Bolt, and a 75-second expiry. It holds no USDC.
+
+| Step | What happened | Transaction |
+| --- | --- | --- |
+| `set_mandate` | 0.50 USDC moved from the principal into the mandate contract | [`7cfafa16…`](https://stellar.expert/explorer/testnet/tx/7cfafa1663df8f839d82cef273f4be206d21a8b49c1aeb6842d8971ff34db965) |
+| Refused calls (simulated, never signed) | 0.26 USDC job → `AbovePerJobCap #12`; wrong seller → `SellerNotAllowed #14`; 0.26 USDC paid call → `AbovePerJobCap #12` | — |
+| HTTP 402 paid call | `GET /paid/rule-analysis` answered **402** with price 0.01 USDC and payTo Bolt; the agent key called `pay_seller`; the retry with `X-PAYMENT` answered **200** with the certified rule analysis; the same payment again → **402** (replay refused) | pay [`99eab634…`](https://stellar.expert/explorer/testnet/tx/99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a) |
+| Job inside the policy | Scout created and funded a 0.25 USDC job, Bolt delivered, Scout accepted, Bolt pulled 0.24375 USDC | create [`6964037f…`](https://stellar.expert/explorer/testnet/tx/6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d) · deliver [`875b4c56…`](https://stellar.expert/explorer/testnet/tx/875b4c5612447206753c3aea48a0913934e8d3a1a9692038e6c96e190cd08c6e) · accept [`b275fe20…`](https://stellar.expert/explorer/testnet/tx/b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45) · withdraw [`30162463…`](https://stellar.expert/explorer/testnet/tx/301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05) |
+| Daily cap refusal | 0.01 + 0.25 = 0.26 USDC spent today; a further 0.10 USDC job fits the 0.50 budget but crosses the 0.30 daily cap → `AboveDailyCap #20` | — |
+| Expiry | After 75 seconds the key was refused (`MandateExpired #10` on `create_job` and `pay_seller`); anyone closed the mandate and 0.24 USDC unspent went back to the principal | close [`94b7f3a5…`](https://stellar.expert/explorer/testnet/tx/94b7f3a5a52941c71f6c0f4522b67a8cb11e684f090d7bf931e354fdb3888ab4) |
+
+The principal spent exactly 0.26 USDC (0.01 paid call + 0.25 job). The agent key holds 0 USDC. Receipt: `engine/store/receipts/job-6.json`.
+
 All steps, ledgers, rule tables and money lines: [`reports/bounded-escrow-testnet.md`](reports/bounded-escrow-testnet.md). Raw receipts: [`engine/store/receipts/`](engine/store/receipts).
 
 ## Fit with the Stellar Hacks: Full Orbit ideas
@@ -122,10 +140,11 @@ The Ideas tab has **🟡 Agent wallet with real limits**: *"A smart account that
 | The prompt asks for | What Bound has |
 | --- | --- |
 | A smart account for an agent | The mandate contract holds the principal's USDC. The agent is a separate Stellar key that holds no USDC. |
-| Pays within limits | The contract checks the total budget and the per-job cap before it opens and funds a job in the escrow. |
+| Pays within limits | The contract checks the total budget and the per-job cap before it opens and funds a job in the escrow, or pays a seller directly. |
+| A daily budget | The contract keeps a per-day cap over a fixed 24-hour window and refuses any charge above it (`AboveDailyCap`). Paid calls, jobs and dispute bonds all count. |
 | Only to merchants you approve | The mandate names one allowed seller; any other seller is refused (`SellerNotAllowed`). |
-| A budget that runs out | The mandate has a budget and an expiry; revoke returns the unspent part at once (`MandateRevoked` after revoke). |
-| Pay over x402 or MPP | **Not built.** Bound pays per job through escrow (with a delivery deadline, a review window and a rule-bounded dispute), not per API call. |
+| A budget that runs out | The mandate has a budget and an expiry; revoke returns the unspent part at once (`MandateRevoked` after revoke), and anyone can close it at expiry. |
+| Pay over x402 or MPP | **Partly built.** An HTTP 402 (x402-style) paid endpoint: 402 with price (0.01 USDC) and payTo, then a retry with the `pay_seller` transaction hash in `X-PAYMENT`; the engine verifies the on-chain USDC transfer and refuses replays. It is not a full x402 facilitator or an MPP implementation. |
 
 Bound is not a marketplace, an agent registry or an x402 paywall. Its original part is the other half of the payment: a deterministic referee rules a dispute inside the range both parties offered, and the escrow pays out on the already-certified verdict digest.
 
@@ -134,19 +153,21 @@ Bound is not a marketplace, an agent registry or an x402 paywall. Its original p
 | Contract | ID | Build |
 | --- | --- | --- |
 | Bounded escrow | `CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2` | WASM 43,714 bytes, sha256 `fa395f9a…b8d9cb546d`, deploy tx [`34ebfea7…`](https://stellar.expert/explorer/testnet/tx/34ebfea795e1ce8d793adb6bb1f6a75764858af85f80921b83f2bd5b5574a99b) |
-| Agent mandate | `CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27` | WASM 14,595 bytes, sha256 `29c56d84…72dc0c1`, deploy tx [`5647200e…`](https://stellar.expert/explorer/testnet/tx/5647200e6f43d556b225772e461e5c7d80e9f9316df8a2559e9829b4cac364ef) |
+| Agent mandate (v2) | `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T` | WASM 17,250 bytes, sha256 `3dfe9c9e…8d38c8`, deploy tx [`f5e7a83f…`](https://stellar.expert/explorer/testnet/tx/f5e7a83f836802cde870cd2baf90133358e37899e53c2d8c732c335fa110548e) |
+
+Job #5 ran on the first mandate deployment (v1) at `CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27`, deploy tx `5647200e…`. The current contract is v2, deployed for job #6.
 
 - **Launch guards:** 500 USDC per job and 25,000 USDC across open jobs; platform fee 2.5% (cap 5%), arbitration fee 5% (cap 10%) with a 0.50 USDC floor; dispute bond 5%; protocol cut and referral share 20% each; pause switch. All settable by the owner, hard-capped in code.
-- **Real jobs:** five have run end to end on Testnet, including two disputes settled by rule and one job created and accepted through the agent mandate. Receipts are in `engine/store/receipts/`, evidence in `engine/store/cases/` and `reports/`.
-- **Tests:** 30 escrow unit tests, 18 mandate unit tests, 15 engine e2e checks offline (24 with one live job through the API), 37 browser checks in Chrome. Web typecheck and production build pass; all 17 routes return 200 against the recorded store.
-- **Balances after job #5:** buyer 1.575 USDC, seller 7.39375 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0.
+- **Real jobs:** six have run end to end on Testnet, including two disputes settled by rule and two jobs created and accepted through the agent mandate (v1 and v2). Receipts are in `engine/store/receipts/`, evidence in `engine/store/cases/` and `reports/`.
+- **Tests:** 30 escrow unit tests, 24 mandate unit tests, 15 engine e2e checks offline (24 with one live job through the API), 40 browser checks in Chrome. Web typecheck and production build pass; all 17 routes return 200 against the recorded store.
+- **Balances after job #6:** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0.
 
 Honest caveats:
 
 - Every job so far was opened by us. No outside user has run a job yet.
-- The agent mandate is narrow: one principal, one agent key, one allowed seller, one escrow. It is set and revoked by `npm run mandate`, not from the browser. The live run ended by revoke, not by expiry (expiry is unit-tested).
-- No x402 / MPP payments and no daily cap. Bound pays per job through escrow.
-- No browser wallet signing. The web app is read-only plus a job form that calls the local engine API on `127.0.0.1:8787`.
+- The agent mandate is narrow: one principal, one agent key, one allowed seller, one escrow. Job #6 (v2) ended by expiry (the key was refused with `MandateExpired`, then anyone closed the mandate); job #5 (v1) ended by revoke.
+- The paid endpoint is x402-style, not a full x402 facilitator or MPP implementation. It serves one recorded rule analysis for 0.01 USDC, paid with `pay_seller` through the mandate; replay protection lives in one engine process.
+- The Agents page has the full give-a-key flow (create the agent key in the browser, approve limits, revoke in one tap), but the approve and revoke transactions are signed by the local engine with the Testnet principal key, not by a browser wallet (no Freighter or passkey signing).
 - Not audited. Testnet only. Do not put real money in it.
 - No demo video yet; the 90-second script is in [`SUBMISSION.md`](SUBMISSION.md).
 
@@ -155,7 +176,7 @@ Honest caveats:
 | Path | What it is |
 | --- | --- |
 | `contracts/bounded_escrow/` | Soroban contract: escrow, job ledger, pull payments, bounded settlement, fee and limit guardrails, 30 tests |
-| `contracts/agent_mandate/` | Soroban contract: agent mandate with budget, per-job cap, allowed seller and expiry, 18 tests |
+| `contracts/agent_mandate/` | Soroban contract: agent mandate with budget, per-job cap, daily cap, allowed seller, expiry and `pay_seller`, 24 tests |
 | `engine/` | TypeScript engine: contract clients, canonical hashing, the rule referee (`rules-bounded/1`), HTTP API, CLI, live demos, e2e |
 | `web/` | Next.js 15 app: dashboard, job workspace, explorer, receipts, cases, sandbox, quote, agents with the mandate panel, console |
 | `reports/` | Testnet evidence and build reports |
@@ -186,7 +207,9 @@ cd web && npm install && npm run dev     # http://127.0.0.1:3000
 
 It reads `engine/store/snapshot.json` and the case files from the engine's store. It shows the five Testnet jobs with their real hashes, and the agent mandate on the Agents page. `npm run build && npm run start` serves the production build. Point `ENGINE_STORE_DIR` at another store to change the data.
 
-**The engine API (local, holds Testnet keys):**
+**The **Agents** page has a **Give an agent a key** panel: it makes an agent keypair in your browser (the secret is shown once), approves limits with one on-chain `set_mandate` call, and revokes in one tap. The engine API must be running for that panel (`npm run server`); the engine signs those calls with the Testnet principal key.
+
+**The engine API (local, holds Testnet keys):****
 
 ```bash
 cd engine
@@ -198,7 +221,7 @@ npm run status          # read config, caps, balances and receipts from chain
 
 Variables (names only, see `engine/.env.example`): `STELLAR_NETWORK`, `STELLAR_RPC_URL`, `STELLAR_NETWORK_PASSPHRASE`, `ESCROW_CONTRACT_ID`, `USDC_SAC_ID`, `USDC_DECIMALS`, `OWNER_SECRET`, `BUYER_SECRET`, `SELLER_SECRET`, `ARBITER_SECRET`, `TREASURY_SECRET`, `ENGINE_PORT`, `ENGINE_ORIGINS`; for the mandate demo also `MANDATE_CONTRACT_ID` and `AGENT_SECRET`. No real values are in the repository.
 
-Routes: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`; `POST /api/jobs`, `/api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `/api/rule/:id`. The web console page lists them.
+Routes: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate`, `/paid/rule-analysis`; `POST /api/jobs`, `/api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `/api/rule/:id`, `/api/mandate`, `/api/mandate/{revoke,close,pay}`. The web console page lists them.
 
 **The live demo (spends Testnet USDC):**
 
@@ -206,7 +229,7 @@ Routes: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`
 cd engine
 npm run demo                 # 5 USDC dispute with rule, the full flagship flow
 npm run demo -- --no-dispute --accept --refund   # accept flow and refund-after-deadline flow
-npm run mandate              # delegated agent key: mandate, refused calls, 0.25 USDC job, revoke
+npm run mandate              # mandate v2: daily cap, a 0.01 USDC HTTP 402 paid API call (replay refused), a 0.25 USDC job, then expiry and close
 ```
 
 The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account that made the recorded run has about 1.57 USDC left, which is not enough for another 5 USDC flagship run.
@@ -215,7 +238,7 @@ The demo creates jobs, funds them, delivers, disputes, responds, rules, relays t
 
 ```bash
 cd contracts/bounded_escrow && cargo test   # 30 tests
-cd contracts/agent_mandate && cargo test    # 18 tests
+cd contracts/agent_mandate && cargo test    # 24 tests
 stellar contract build                     # rebuild a WASM (needs the wasm32v1-none target)
 ```
 
@@ -224,10 +247,10 @@ stellar contract build                     # rebuild a WASM (needs the wasm32v1-
 ```bash
 cd engine && npm run e2e            # 15 checks: offline rule maths and every API read/refusal; spends nothing
 cd engine && npm run e2e -- --live  # also runs one real 1.00 USDC job through the API (spends Testnet USDC; adds it to the snapshot)
-cd web && npm run e2e               # 37 browser checks in Google Chrome; start the web app first, then run this in another terminal
+cd web && npm run e2e               # 40 browser checks in Google Chrome; start the web app first, then run this in another terminal
 ```
 
-The engine test starts its own API server on a spare port (8799). The web test needs Google Chrome (or `CHROME_PATH`) and `web/node_modules`. Last results: 24/24 engine checks with `--live`, 37/37 web checks.
+The engine test starts its own API server on a spare port (8799). The web test needs Google Chrome (or `CHROME_PATH`) and `web/node_modules`. Last results: 24/24 engine checks with `--live`, 40/40 web checks.
 
 ## Verify a ruling without trusting the web app
 
@@ -246,9 +269,15 @@ stellar contract invoke --id CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6
 To read the mandate state:
 
 ```bash
-stellar contract invoke --id CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27 \
+stellar contract invoke --id CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T \
   --source-account <any-funded-testnet-account> --network testnet \
   -- get_mandate --agent GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW
+```
+
+To see the HTTP 402 challenge of the paid endpoint:
+
+```bash
+curl -s http://127.0.0.1:8787/paid/rule-analysis?jobId=1    # 402 with accepts[0]: price 100000 units (0.01 USDC), payTo Bolt
 ```
 
 ## Security
@@ -258,7 +287,7 @@ stellar contract invoke --id CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSS
 - **Keys:** private keys live only in a git-ignored `engine/.env`. No secret key is in the web bundle, in git, or in any committed file. All deployed keys are throwaway Testnet keys.
 - **Owner powers:** fee and guard changes only affect new jobs. Fees are capped on chain (platform ≤ 5%, arbitration ≤ 10%, protocol cut ≤ 50%, referral share ≤ 50%).
 - **Signed verdicts:** every verdict must match the contract's own `verdict_digest` and be inside the parties' offers, the rule band and the time windows.
-- **Mandate limits:** `set_mandate`, `revoke` and `sweep` are principal-only; the agent key can only call `create_job`, `accept_delivery` and `dispute_delivery`, inside the policy.
+- **Mandate limits:** `set_mandate`, `revoke` and `sweep` are principal-only; the agent key can only call `create_job`, `accept_delivery`, `dispute_delivery` and `pay_seller`, inside the policy (budget, per-job cap, daily cap, allowed seller, expiry).
 
 ## License
 

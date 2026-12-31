@@ -20,7 +20,7 @@ cp .env.example .env    # fill the five funded Testnet secret keys + ESCROW_CONT
 | `npm run server` | Starts the HTTP API on `127.0.0.1:8787`. |
 | `npm run demo` | Runs the 5 USDC dispute flow end to end and rewrites `store/`. |
 | `npm run demo -- --no-dispute --accept --refund` | Runs the accept flow and the missed-deadline refund flow. |
-| `npm run mandate` | Sets a 0.50 USDC mandate for the delegated agent key (cap 0.30 per job, only the seller Bolt, 7 days), shows three calls the live contract refuses, runs one 0.25 USDC job through the mandate, revokes it and returns the unspent 0.25 USDC. Spends 0.25 USDC of the principal's balance; rewrites the job 5 receipt and the snapshot's `mandate` block. |
+| `npm run mandate` | Mandate v2 live run: sets a 0.50 USDC mandate for the delegated agent key (0.25 per job, 0.30 per day, only the seller Bolt, 75 seconds), shows refused calls (over the per-job cap, wrong seller, over the daily cap), serves an HTTP 402 (x402-style) paid endpoint on port 8798 (0.01 USDC paid with `pay_seller`, replay refused), runs one 0.25 USDC job through the mandate, waits for expiry (`MandateExpired`), closes the expired mandate and returns the unspent 0.24 USDC. Spends 0.26 USDC of the principal's balance; rewrites the job 6 receipt and the snapshot's `mandate` block. |
 | `npm run e2e` | Automated test: offline rule maths (case files, hashes, digest, payout) and every API read/refusal, on its own server on port 8799. Spends nothing. |
 | `npm run e2e -- --live` | Also runs one real 1.00 USDC job through the API (create, fund, deliver, dispute, respond, rule, withdraw) and records it in the store and snapshot. Spends Testnet USDC. |
 | `npx tsc --noEmit` | Typecheck. |
@@ -40,9 +40,10 @@ The demo spends Testnet USDC from the buyer account. Fund the party accounts bef
 | `src/verdict.ts` | Verdict digest: `bounded_escrow.verdict.v1` + contract StrKey + job id + award + evidence hash + rationale hash + issued/expiry times. |
 | `src/adjudicate.ts` | The referee: runs checks on the case, signs the verdict, re-reads chain state, relays `resolve`. Refuses with `RefusalError` and reasons when the chain does not allow a ruling. |
 | `src/store.ts` | Reads and writes `store/snapshot.json`, `store/receipts`, `store/cases`, `store/activity.jsonl`. |
-| `src/server.ts` | The HTTP API. |
+| `src/server.ts` | The HTTP API, including `/api/mandate` routes and the `/paid/rule-analysis` HTTP 402 endpoint. Exports `startServer`; starts itself only when run directly. |
+| `src/x402.ts` | The x402-style payment flow: 402 challenge (price, asset, payTo, mandate contract), `X-PAYMENT` header encoding, on-chain verification of the USDC transfer from the mandate contract to the allowed seller, replay refusal. |
 | `src/demo.ts` | The three live Testnet flows. |
-| `src/mandate.ts` | `Mandate` wrapper over the mandate contract: reads (`getMandate`, `remaining`, `isActive`), writes (`setMandate`, `revoke`, `sweep`, `closeExpired`, `createJob`, `acceptDelivery`, `disputeDelivery`) and `simulate` for calls the policy should refuse. |
+| `src/mandate.ts` | `Mandate` wrapper over the mandate contract: reads (`getMandate`, `remaining`, `remainingToday`, `isActive`), writes (`setMandate`, `revoke`, `sweep`, `closeExpired`, `createJob`, `acceptDelivery`, `disputeDelivery`, `paySeller`) and `simulate` for calls the policy should refuse. |
 | `src/mandate-demo.ts` | The live `npm run mandate` flow and the snapshot/receipt update. |
 | `src/mandate-bindings.ts` | Generated TypeScript bindings for the mandate contract (`stellar contract bindings typescript`). |
 | `src/e2e.ts` | The automated end-to-end test (see Commands). |
@@ -53,8 +54,12 @@ The demo spends Testnet USDC from the buyer account. Fund the party accounts bef
 
 Base: `http://127.0.0.1:8787`. CORS is limited to `ENGINE_ORIGINS` (default `http://127.0.0.1:3000,http://localhost:3000`).
 
-Reads: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`.
+Reads: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate` (`?agent=G...`), `/paid/rule-analysis?jobId=1`.
 
 Writes: `POST /api/jobs` `{ title, deliverableSpec, amount, criteria, seller?, deliveryWindow?, reviewWindow? }`; `POST /api/jobs/:id/deliver` `{ content, uri? }`; `/accept`; `/dispute` `{ claim, offerBps }`; `/respond` `{ statement, askBps }`; `/withdraw` `{ who }`; `POST /api/rule/:id` `{ case?, relay? }`.
+
+Mandate: `POST /api/mandate` `{ agent, totalBudget, perJobCap, perDayCap, expiresInSeconds, allowedSeller }` (decimal USDC strings, signed by the principal key); `POST /api/mandate/revoke` `{ agent? }`; `POST /api/mandate/close` `{ agent? }`; `POST /api/mandate/pay` `{ seller?, amount?, memo? }`.
+
+Paid endpoint (x402-style): `GET /paid/rule-analysis?jobId=1` answers `402` with `{ x402Version, accepts: [{ scheme: 'exact', network: 'stellar-testnet', asset, payTo, maxAmountRequired: '100000', extra: { mandateContractId } }] }`. Pay with `pay_seller` through the mandate (0.01 USDC), then retry with header `X-PAYMENT: base64(JSON.stringify({ scheme: 'exact', network: 'stellar-testnet', tx: '<hash>', from: '<mandate contract>' }))`. The engine reads the transaction from Testnet, checks the USDC transfer from the mandate contract to the approved seller for at least the price, refuses a replay in the same process, and answers `200` with the rule analysis.
 
 Refusals return JSON `{ error, message }` or `{ error: "refused", reasons }`.
