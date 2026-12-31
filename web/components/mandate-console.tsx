@@ -232,7 +232,10 @@ export function MandateConsole({
     if (!secure) setMode('device');
     try {
       const saved = sessionStorage.getItem(OWNER_STORE);
-      if (saved) setOwner({ kind: 'device', keypair: Keypair.fromSecret(saved) });
+      if (saved) {
+        setOwner({ kind: 'device', keypair: Keypair.fromSecret(saved) });
+        setMode('device');
+      }
     } catch {
       // no saved owner key in this tab
     }
@@ -335,6 +338,16 @@ export function MandateConsole({
     setLive(null);
     setNotice(null);
     setError(null);
+  }
+
+  /// Forget the owner of this tab, so the next one can be a passkey or a device key.
+  function resetOwner() {
+    switchMode(mode);
+    try {
+      sessionStorage.removeItem(OWNER_STORE);
+    } catch {
+      // nothing was stored
+    }
   }
 
   /// Device-key owner: a Stellar keypair made in this tab (stored in session
@@ -778,7 +791,7 @@ export function MandateConsole({
                     {busy === 'fund' ? 'Funding…' : 'Fund from testnet faucet'}
                   </button>
                 ) : null}
-                <button type="button" className="btn btn-sm" onClick={createOwner} disabled={busy !== null}>
+                <button type="button" className="btn btn-sm" onClick={resetOwner} disabled={busy !== null}>
                   New owner
                 </button>
               </div>
