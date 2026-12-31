@@ -732,7 +732,8 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         if (amount <= 0n) throw new Error('amount must be positive');
         // A hosted engine (ENGINE_ADMIN_TOKEN set) lets anyone open a small job
         // inside a public cap; the token holder can open any job the contract allows.
-        if (!isAdmin) {
+        // Local mode has no token and no visitor to protect: the cap does not apply.
+        if (hosted && !isAdmin) {
           if (cfg.publicJobMax <= 0n || amount > cfg.publicJobMax) {
             send(
               response,
