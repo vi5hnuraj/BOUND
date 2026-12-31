@@ -72,7 +72,7 @@ Five jobs have run end to end on Testnet with real transactions. Open any hash a
 | #3 | Refund after missed deadline | 0.50 USDC | Full refund to buyer, pulled by buyer |
 | #4 | Dispute through the HTTP API | 1.00 USDC | Ruled 70% to seller, inside offers 35–75% |
 | #5 | Accept through the agent mandate (v1) | 0.25 USDC | Delegated key spent 0.25 of a 0.50 USDC on-chain budget; 0.25 returned on revoke |
-| #6 | Mandate v2: paid API call + job, then expiry | 0.25 USDC | 0.01 USDC x402-style paid call + 0.25 USDC job inside a 0.30 USDC daily cap; 0.24 returned at expiry |
+| #6 | Mandate v2: paid API call + job, then expiry | 0.25 USDC | 0.01 USDC x402 paid call + 0.25 USDC job inside a 0.30 USDC daily cap; 0.24 returned at expiry |
 
 Key transactions:
 

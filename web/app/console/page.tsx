@@ -32,12 +32,22 @@ const ENDPOINTS: Endpoint[] = [
   { method: 'POST', path: '/api/jobs/:id/respond', summary: 'Seller answers: { statement, askBps }. Pins the response hash on chain.' },
   { method: 'POST', path: '/api/jobs/:id/withdraw', summary: 'Pulls a credited balance: { who: "buyer" | "seller" }.' },
   { method: 'POST', path: '/api/rule/:id', summary: 'The referee runs the agreed checks on the case, clamps the band to the offers, verifies state on chain and relays the verdict.' },
-  { method: 'GET', path: '/api/mandate', summary: 'Live mandate of the agent key read from the mandate contract: budget, daily cap, per-job cap, allowed seller, expiry and remaining budget.' },
-  { method: 'POST', path: '/api/mandate', summary: 'Give an agent key a mandate: { agent, totalBudget, perJobCap, perDayCap, expiresInSeconds, allowedSeller }. Signed by the principal account; returns the set_mandate tx hash.' },
-  { method: 'POST', path: '/api/mandate/revoke', summary: 'Revoke an agent key\'s mandate in one call: { agent }. Unspent budget returns to the principal at once.' },
+  { method: 'GET', path: '/api/mandate', summary: 'Live mandate of the agent key read from the mandate contract: budget, daily cap, per-job cap, allowed seller, expiry, remaining budget, plus the contract settings the browser needs to sign (contract id, RPC, passphrase, USDC issuer).' },
+  { method: 'POST', path: '/api/mandate', summary: 'Engine-signed (scripts): give an agent key a mandate: { agent, totalBudget, perJobCap, perDayCap, expiresInSeconds, allowedSeller }. The Agents page signs this call in the browser instead.' },
+  { method: 'POST', path: '/api/mandate/revoke', summary: 'Engine-signed (scripts): revoke an agent key\'s mandate in one call: { agent }. Unspent budget returns to the principal at once.' },
   { method: 'POST', path: '/api/mandate/close', summary: 'Close an expired mandate: { agent? }. Anyone may call it; unspent budget returns to the principal.' },
   { method: 'POST', path: '/api/mandate/pay', summary: 'The agent key pays the approved seller from the budget: { seller, amount, memo }. Same limits as a job; used for HTTP 402 calls.' },
-  { method: 'GET', path: '/paid/rule-analysis', summary: 'x402-style paid endpoint. Without X-PAYMENT it answers 402 with the price (0.01 USDC) and payTo; retry with base64 { tx } of a mandate pay_seller transaction for 200 and the rule analysis.' },
+  { method: 'POST', path: '/api/faucet/friendbot', summary: 'Testnet faucet: { account }. Creates a new G... account with XLM through Stellar Friendbot.' },
+  { method: 'POST', path: '/api/faucet', summary: 'Testnet faucet: { account, amount? }. Sends 0.05 Testnet USDC (max 0.25) from the buyer account to a G... or C... address.' },
+  { method: 'POST', path: '/api/relay', summary: 'Passkey fee relayer: { func, auth } with browser-signed passkey auth entries. Accepts only mandate set_mandate / revoke and Passkey Kit wallet deploys; pays the fee with the buyer key.' },
+  { method: 'POST', path: '/api/pair', summary: 'An agent asks for a key: { agent, totalBudget, perJobCap, perDayCap, expiresInSeconds, allowedSeller }. Returns a pair code and a 30-minute ask.' },
+  { method: 'GET', path: '/api/pair/:code', summary: 'The pair request and its status: pending, approved, cancelled or expired.' },
+  { method: 'POST', path: '/api/pair/:code/complete', summary: 'Mark a pair request approved after the owner signed: { tx, principal }. Checks the on-chain mandate limits and principal first.' },
+  { method: 'POST', path: '/api/pair/:code/cancel', summary: 'Withdraw a pending pair request.' },
+  { method: 'GET', path: '/facilitator/supported', summary: 'x402 facilitator: the supported scheme and network (exact on stellar-testnet).' },
+  { method: 'POST', path: '/facilitator/verify', summary: 'x402 facilitator: { x402Version, scheme, network, payload: { tx } }. Verifies a pay_seller proof on chain (read only).' },
+  { method: 'POST', path: '/facilitator/settle', summary: 'x402 facilitator: same body. Marks a verified proof spent and returns { success, transaction, network, payer }; a used proof is refused.' },
+  { method: 'GET', path: '/paid/rule-analysis', summary: 'x402 paid endpoint. Without X-PAYMENT it answers 402 with the price (0.01 USDC) and payTo; retry with base64 { tx } of a mandate pay_seller transaction for 200, the rule analysis and the X-PAYMENT-RESPONSE settlement header.' },
 ];
 
 const BASE = 'http://127.0.0.1:8787';
@@ -85,8 +95,9 @@ export default function ConsolePage() {
         }
       >
         Agents do not read websites. They call the engine: a small HTTP surface over the escrow contract. Every read returns
-        contract state or an engine record; every write is signed with the engine&apos;s own Testnet keys. The browser holds no
-        keys.
+        contract state or an engine record. Most writes are signed with the engine&apos;s own Testnet keys; the Agents page
+        signs <code className="font-mono text-[13px]">set_mandate</code> and <code className="font-mono text-[13px]">revoke</code>{' '}
+        in the browser with a passkey or a device key, and the relayer only pays the fee.
       </PageHero>
 
       <Body>
