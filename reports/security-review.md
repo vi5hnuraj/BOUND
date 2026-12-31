@@ -27,8 +27,9 @@ x402 paid transaction carries a USDC transfer from the mandate contract to the a
   (`create_job`, `dispute_delivery`, `pay_seller`) goes through the same checks: amount > 0, per-job cap,
   total budget, daily cap over a fixed 24-hour window, allowed seller, expiry, not revoked. Errors 1–20 are
   distinct and covered by 24 unit tests.
-- **The agent key cannot withdraw.** It is not the principal; `revoke`, `sweep`, `close_expired` (refunds) and
-  `set_mandate` are principal-only. The agent key holds 0 USDC (it has no USDC trustline).
+- **The agent key cannot withdraw.** It is not the principal; `set_mandate`, `revoke` and `sweep` are
+  principal-only. After the expiry anyone may call `close_expired`, but it pays the unspent budget only to the
+  principal. The agent key holds 0 USDC (it has no USDC trustline).
 - **Re-entrancy / state order.** The mandate updates `spent`/`day_spent` before calling the escrow or the
   token, and the escrow only accepts calls from the configured mandate/parties. No cross-contract callback
   path back into the mandate was found.
