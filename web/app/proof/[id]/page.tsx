@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
 import { JobWorkspace } from '@/components/job-workspace';
@@ -14,16 +13,5 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ProofPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = getJobSafe(Number(id));
-  if (!data) {
-    return (
-      <div className="wrap py-16">
-        <p className="lede">No job #{id} on record.</p>
-        <Link href="/explorer" className="btn mt-4">
-          Back to the explorer
-        </Link>
-      </div>
-    );
-  }
-  return <JobWorkspace jobId={Number(id)} />;
+  return <JobWorkspace jobId={Number(id)} receiptFirst />;
 }

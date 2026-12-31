@@ -1,286 +1,311 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { dateTime, exact, heading, pct, prettyJson, when } from '@/lib/format';
+import type { Receipt, Snapshot } from '@/lib/types';
 import { actorLabel, getJobSafe } from '@/lib/view';
-import { amount, dateTime, pct, prettyJson, shortHash, txUrl, when } from '@/lib/format';
 
+import { BandVisual } from './home/visuals';
+import { Icon } from './icons';
 import { ReceiptCard } from './receipt-card';
-import { ActorChip, Chip, Eyebrow, Hash, KeyValue, Notice, StateChip } from './ui';
+import { Body, Panel, RawJson, StepItem, TablePanel } from './records';
+import { Bubble, Chip, Hash, KeyValue, Notice, PageHero, PanelHead, Ring, Rows, Section, SectionHead, StateChip } from './ui';
+
+/// Who paid whom, on the right of the opening card.
+function DealCard({ job, snapshot }: { job: Receipt; snapshot: Snapshot }) {
+  const award = job.arbitration?.ruling.sellerAwardBps;
+  const { seller, buyer } = job.withdrawals;
+  return (
+    <div className="stage">
+      <div className="stage-in p-[clamp(18px,2vw,26px)]">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-[14px] text-fg-3">Put into escrow</p>
+            <p className="mt-0.5 text-[clamp(32px,3.2vw,42px)] font-semibold leading-tight tracking-[-0.04em] num">
+              {job.amount} <span className="text-[0.45em] font-medium tracking-normal text-fg-3">USDC</span>
+            </p>
+          </div>
+          {award !== undefined ? (
+            <Ring value={award / 10_000} size={82}>
+              <span className="text-[16px]">{award / 100}%</span>
+            </Ring>
+          ) : (
+            <StateChip state={job.state} />
+          )}
+        </div>
+        <div className="my-5 flex items-center gap-3">
+          <Chip tone="pip">buyer · {actorLabel(snapshot, job.buyer)}</Chip>
+          <span className="h-px flex-1 bg-line-2" />
+          <Icon name="arrow" className="h-4 w-4 text-fg-3" />
+          <span className="h-px flex-1 bg-line-2" />
+          <Chip tone="bolt">seller · {actorLabel(snapshot, job.seller)}</Chip>
+        </div>
+        <Rows className="border-t border-line">
+          {seller ? (
+            <KeyValue label="Seller withdrew">
+              <span className="font-medium text-bolt">{exact(seller)} USDC</span>
+            </KeyValue>
+          ) : null}
+          {buyer ? (
+            <KeyValue label="Buyer withdrew">
+              <span className="font-medium text-pip">{exact(buyer)} USDC</span>
+            </KeyValue>
+          ) : null}
+          {job.arbitration ? <KeyValue label="Arbitration fee">{exact(job.arbitration.money.arbitrationFee)} USDC</KeyValue> : null}
+          <KeyValue label="Opened">{dateTime(job.createdAt)}</KeyValue>
+        </Rows>
+      </div>
+    </div>
+  );
+}
 
 /// Full workspace for one job: the timeline of on-chain steps, the agreed
-/// terms, the evidence, and (for a dispute) the ruling and its arithmetic.
-export function JobWorkspace({ jobId }: { jobId: number }) {
+/// terms, the evidence, and (for a dispute) the ruling and its arithmetic. The
+/// proof page opens with the receipt; the others close with it.
+export function JobWorkspace({ jobId, receiptFirst = false }: { jobId: number; receiptFirst?: boolean }) {
   const data = getJobSafe(jobId);
   if (!data) notFound();
   const { receipt: job, snapshot } = data;
   const arbitration = job.arbitration;
+  const offers = arbitration?.ruling.offers;
 
   return (
-    <div className="wrap flex flex-col gap-10 py-10">
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Eyebrow tone="ref">Job {job.jobId}</Eyebrow>
-          <StateChip state={job.state} />
-          <Chip>{job.flow}</Chip>
-          <Chip tone="pip">buyer {actorLabel(snapshot, job.buyer)}</Chip>
-          <Chip tone="bolt">seller {actorLabel(snapshot, job.seller)}</Chip>
-        </div>
-        <h1 className="display text-[clamp(30px,4.4vw,56px)]">{job.title}</h1>
-        <p className="lede">
-          {job.amount} USDC job, opened {dateTime(job.createdAt)}. Every step below is a transaction on Stellar Testnet; the
-          hashes are the pins the contract holds.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/explorer" className="btn">
-            All jobs
-          </Link>
-          {arbitration ? (
-            <>
-              <Link href={`/proof/${job.jobId}`} className="btn btn-ref">
-                Shareable receipt
-              </Link>
-              <Link href={`/cases/${job.jobId}`} className="btn">
-                Dispute case file
-              </Link>
-            </>
-          ) : null}
-        </div>
-      </header>
+    <>
+      <PageHero
+        kicker={receiptFirst ? `Proof · job ${job.jobId}` : `Job ${job.jobId}`}
+        title={heading(job.title)}
+        meta={
+          <>
+            <StateChip state={job.state} />
+            <Chip>{job.flow}</Chip>
+          </>
+        }
+        actions={
+          <>
+            {arbitration ? (
+              <>
+                {receiptFirst ? null : (
+                  <Link href={`/proof/${job.jobId}`} className="btn btn-ref">
+                    Shareable receipt
+                  </Link>
+                )}
+                <Link href={`/cases/${job.jobId}`} className="btn">
+                  Dispute case file
+                </Link>
+              </>
+            ) : null}
+            <Link href="/explorer" className="btn">
+              All jobs
+            </Link>
+          </>
+        }
+        aside={<DealCard job={job} snapshot={snapshot} />}
+      >
+        Every step below is a transaction on Stellar Testnet; the hashes are the pins the contract holds.
+      </PageHero>
 
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <section className="panel flex flex-col gap-4 p-5">
-          <Eyebrow>Timeline</Eyebrow>
-          <ol className="flex flex-col">
-            {job.steps.map((step, index) => (
-              <li key={`${step.step}-${step.tx}`} className="flex gap-4 border-b py-3 last:border-b-0 hairline">
-                <span className="mt-0.5 w-6 shrink-0 font-mono text-[11px] text-fg-3">{String(index + 1).padStart(2, '0')}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ActorChip actor={step.actor} />
-                    <span className="font-mono text-[13px] text-fg">{step.label}</span>
-                    <span className="text-[12px] text-fg-3">{when(Math.floor(Date.parse(step.at) / 1000))}</span>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-3 text-[12px] text-fg-3">
-                    <Hash value={step.tx} kind="tx" head={12} tail={6} />
-                    {step.ledger ? <span>ledger {step.ledger}</span> : null}
-                    <a href={txUrl(step.tx)} target="_blank" rel="noreferrer" className="link text-[12px]">
-                      explorer
-                    </a>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+      <Body>
+        {receiptFirst ? <ReceiptCard job={job} /> : null}
+        <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.1fr]">
+          <Panel className="lg:sticky lg:top-24">
+            <PanelHead icon="activity" label="Timeline" title={`${job.steps.length} steps on chain`} />
+            <ol className="thread">
+              {job.steps.map((step, index) => (
+                <StepItem key={`${step.step}-${step.tx}`} step={step} last={index === job.steps.length - 1} />
+              ))}
+            </ol>
+          </Panel>
 
-        <section className="flex flex-col gap-6">
-          <div className="panel p-5">
-            <Eyebrow>Agreed terms</Eyebrow>
-            <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{job.terms.deliverableSpec}</p>
-            <div className="mt-4 flex flex-col gap-2">
-              {job.terms.acceptanceCriteria.map((raw, index) => {
-                const criterion = raw as { id?: string; text?: string; weight?: number; check?: { type?: string } } | string;
-                const id = typeof criterion === 'string' ? `c${index + 1}` : (criterion.id ?? `c${index + 1}`);
-                const text = typeof criterion === 'string' ? criterion : (criterion.text ?? '');
-                const weight = typeof criterion === 'string' ? 1 : (criterion.weight ?? 1);
-                const check = typeof criterion === 'string' ? undefined : criterion.check?.type;
-                return (
-                  <div key={id} className="panel-sunk flex items-start gap-3 px-3 py-2">
-                    <span className="font-mono text-[11px] text-fg-3">{id}</span>
-                    <span className="flex-1 text-[13.5px] text-fg-2">{text}</span>
-                    <Chip tone={check ? 'ref' : 'plain'}>{check ?? 'no check'}</Chip>
-                    <span className="font-mono text-[12px] text-fg-3">w {weight}</span>
-                  </div>
-                );
-              })}
-            </div>
-            <dl className="mt-4 flex flex-col gap-2">
-              <KeyValue label="termsHash">
-                <Hash value={job.termsHash} kind="plain" head={10} tail={6} />
-              </KeyValue>
-              <KeyValue label="arbiter">
-                <Hash value={job.arbiter} kind="address" />
-              </KeyValue>
-              <KeyValue label="buyer">
-                <Hash value={job.buyer} kind="address" />
-              </KeyValue>
-              <KeyValue label="seller">
-                <Hash value={job.seller} kind="address" />
-              </KeyValue>
-              {job.deliveryDeadline ? <KeyValue label="deadline">{when(job.deliveryDeadline)}</KeyValue> : null}
-            </dl>
+          <div className="flex min-w-0 flex-col gap-5">
+            <Panel>
+              <PanelHead icon="file" label="Agreed terms" title="What the seller had to deliver" />
+              <p className="text-[15.5px] leading-relaxed text-fg-2">{job.terms.deliverableSpec}</p>
+              <ul className="flex flex-col overflow-hidden rounded-2xl border border-line bg-ink-2">
+                {job.terms.acceptanceCriteria.map((raw, index) => {
+                  const criterion = raw as { id?: string; text?: string; weight?: number; check?: { type?: string } } | string;
+                  const id = typeof criterion === 'string' ? `c${index + 1}` : (criterion.id ?? `c${index + 1}`);
+                  const text = typeof criterion === 'string' ? criterion : (criterion.text ?? '');
+                  const weight = typeof criterion === 'string' ? 1 : (criterion.weight ?? 1);
+                  const check = typeof criterion === 'string' ? undefined : criterion.check?.type;
+                  return (
+                    <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 last:border-b-0">
+                      <span className="min-w-[60%] flex-1 text-[14.5px]">{text}</span>
+                      <Chip tone={check ? 'ref' : 'plain'}>{check ?? 'no check'}</Chip>
+                      <span className="text-[13.5px] text-fg-3 num">weight {weight}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <Rows>
+                <KeyValue label="Terms hash">
+                  <Hash value={job.termsHash} head={10} tail={6} />
+                </KeyValue>
+                <KeyValue label="Buyer">
+                  <Hash value={job.buyer} kind="address" />
+                </KeyValue>
+                <KeyValue label="Seller">
+                  <Hash value={job.seller} kind="address" />
+                </KeyValue>
+                <KeyValue label="Arbiter">
+                  <Hash value={job.arbiter} kind="address" />
+                </KeyValue>
+                {job.deliveryDeadline ? <KeyValue label="Deadline">{when(job.deliveryDeadline)}</KeyValue> : null}
+              </Rows>
+            </Panel>
+
+            {job.deliverable ? (
+              <Panel>
+                <PanelHead icon="truck" tone="bolt" title="Delivered work">
+                  <Hash value={job.deliverable.hash} head={10} tail={6} />
+                </PanelHead>
+                <pre className="code max-h-72 overflow-auto">{job.deliverable.text}</pre>
+              </Panel>
+            ) : null}
+
+            {job.claim ? (
+              <Panel>
+                <PanelHead icon="quote" tone="pip" title="Buyer's claim">
+                  {offers ? <Chip tone="pip">offered {pct(offers.lowBps)}</Chip> : null}
+                </PanelHead>
+                <Bubble tone="pip">{job.claim}</Bubble>
+                {job.disputeHash ? (
+                  <p className="flex flex-wrap items-center gap-2 text-[14px] text-fg-3">
+                    Dispute hash <Hash value={job.disputeHash} head={10} tail={6} />
+                  </p>
+                ) : null}
+              </Panel>
+            ) : null}
+
+            {job.statement ? (
+              <Panel>
+                <PanelHead icon="quote" tone="bolt" title="Seller's answer">
+                  {offers ? <Chip tone="bolt">asked {pct(offers.highBps)}</Chip> : null}
+                </PanelHead>
+                <Bubble tone="bolt">{job.statement}</Bubble>
+                {job.responseHash ? (
+                  <p className="flex flex-wrap items-center gap-2 text-[14px] text-fg-3">
+                    Response hash <Hash value={job.responseHash} head={10} tail={6} />
+                  </p>
+                ) : null}
+              </Panel>
+            ) : null}
+
+            {arbitration ? null : (
+              <Panel>
+                <PanelHead icon="check" title="What happened" />
+                <p className="text-[15.5px] leading-relaxed text-fg-2">
+                  {job.flow === 'accept'
+                    ? 'The seller delivered, the buyer accepted inside the review window, and the contract credited the seller the amount minus the platform fee. Payment is pulled, not pushed: the seller withdraws it in its own transaction.'
+                    : job.flow === 'refund'
+                      ? 'The seller missed the delivery deadline. Anyone can close the job after that deadline, and the contract refunds the full amount to the buyer.'
+                      : 'The buyer disputed this job. No ruling is on record yet.'}
+                </p>
+                <Rows>
+                  {Object.entries(job.withdrawals).map(([key, value]) => (
+                    <KeyValue key={key} label={`${key.startsWith('seller') ? 'Seller' : 'Buyer'} ${key.endsWith('Tx') ? 'transaction' : 'withdrew'}`}>
+                      {/^\d+$/.test(value) ? `${exact(value)} USDC` : <Hash value={value} kind="tx" head={12} tail={6} />}
+                    </KeyValue>
+                  ))}
+                </Rows>
+              </Panel>
+            )}
           </div>
-
-          {job.deliverable ? (
-            <div className="panel p-5">
-              <Eyebrow>Delivered work</Eyebrow>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Chip tone="bolt">deliverableHash</Chip>
-                <Hash value={job.deliverable.hash} head={10} tail={6} />
-              </div>
-              <pre className="code mt-3 max-h-72 overflow-auto text-[12px]">{job.deliverable.text}</pre>
-            </div>
-          ) : null}
-
-          {job.claim ? (
-            <div className="panel border-l-2 border-l-pip p-5">
-              <Eyebrow tone="pip">Buyer&apos;s claim{job.arbitration ? ` · offered ${pct(job.arbitration.ruling.offers.lowBps)}` : null}</Eyebrow>
-              <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{job.claim}</p>
-              {job.disputeHash ? (
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="label">disputeHash</span>
-                  <Hash value={job.disputeHash} head={10} tail={6} />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          {job.statement ? (
-            <div className="panel border-l-2 border-l-bolt p-5">
-              <Eyebrow tone="bolt">Seller&apos;s answer{job.arbitration ? ` · asked ${pct(job.arbitration.ruling.offers.highBps)}` : null}</Eyebrow>
-              <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{job.statement}</p>
-              {job.responseHash ? (
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="label">responseHash</span>
-                  <Hash value={job.responseHash} head={10} tail={6} />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
-      </div>
+        </div>
+        {arbitration ? null : <RawJson title="Raw receipt JSON">{prettyJson(job)}</RawJson>}
+      </Body>
 
       {arbitration ? (
-        <section className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <Eyebrow tone="ref">The ruling</Eyebrow>
-            <h2 className="h2">
-              {arbitration.ruling.sellerAwardBps} bps to the seller, by rule
-            </h2>
-            <p className="lede">
+        <Section className="flex flex-col gap-5">
+          <div className="mb-5">
+            <SectionHead title={`${arbitration.ruling.sellerAwardBps} bps to the seller,`} accent="by rule.">
               Checked criteria earned {arbitration.signals.earnedWeight.toFixed(2)} of {arbitration.signals.totalWeight} weight.
               Weight no check could decide split at the midpoint, then the parties&apos; offers held the result inside{' '}
               {arbitration.ruling.offers.lowBps}–{arbitration.ruling.offers.highBps} bps.
-            </p>
+            </SectionHead>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-            <div className="panel overflow-x-auto">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>criterion</th>
-                    <th>check</th>
-                    <th>weight</th>
-                    <th>credit</th>
-                    <th>what was measured</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {arbitration.signals.criteria.map((c) => (
-                    <tr key={c.id}>
-                      <td className="align-top">
-                        <span className="font-mono text-[11px] text-fg-3">{c.id}</span>
-                        <div className="text-[13.5px]">{c.text}</div>
-                      </td>
-                      <td className="align-top">
-                        <Chip tone={c.kind === 'check' ? 'ref' : 'plain'}>{c.check ?? c.kind}</Chip>
-                      </td>
-                      <td className="align-top font-mono num">{c.weight}</td>
-                      <td className="align-top font-mono num">
-                        {c.kind === 'check' ? (
-                          <span className={c.passed ? 'text-ref' : 'text-pip'}>
-                            {c.passed ? 'met' : c.credit?.toFixed(2)}
-                          </span>
-                        ) : (
-                          <span className="text-fg-3">open</span>
-                        )}
-                      </td>
-                      <td className="align-top text-[13px] text-fg-2">{c.evidence}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex flex-col gap-4">
-              <div className="panel p-5">
-                <Eyebrow>Band and guardrail</Eyebrow>
-                <dl className="mt-3 flex flex-col gap-2">
-                  <KeyValue label="rule band">
-                    {arbitration.band.lowBps}–{arbitration.band.highBps} bps · centre {arbitration.band.center ?? Math.round((arbitration.band.lowBps + arbitration.band.highBps) / 2)}
-                  </KeyValue>
-                  <KeyValue label="offers">
-                    buyer {arbitration.ruling.offers.lowBps} · seller {arbitration.ruling.offers.highBps} bps
-                  </KeyValue>
-                  <KeyValue label="bounded band">
-                    {arbitration.boundedBand.lowBps}–{arbitration.boundedBand.highBps} bps
-                  </KeyValue>
-                  <KeyValue label="clamped">{arbitration.clamped ? 'yes' : 'no · the centre was already inside'}</KeyValue>
-                  <KeyValue label="copy checked">
-                    {arbitration.signals.scoredCopy} · seller responded {String(arbitration.signals.sellerResponded)}
-                  </KeyValue>
-                  <KeyValue label="artifacts">
-                    {arbitration.signals.artifactsVerifiable}/{arbitration.signals.artifactsDeclared} verify against themselves
-                  </KeyValue>
-                </dl>
-              </div>
-              <div className="panel p-5">
-                <Eyebrow>Rationale (committed by hash)</Eyebrow>
-                <p className="mt-3 text-[13.5px] leading-relaxed text-fg-2">{arbitration.ruling.rationale}</p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="label">rationaleHash</span>
-                  <Hash value={arbitration.ruling.rationaleHash} head={10} tail={6} />
-                </div>
-              </div>
-              {arbitration.flags.length > 0 ? (
-                <Notice tone="pip">
-                  <ul className="flex list-disc flex-col gap-1 pl-4">
-                    {arbitration.flags.map((flag) => (
-                      <li key={flag}>{flag}</li>
-                    ))}
-                  </ul>
-                </Notice>
-              ) : null}
-              <Notice tone="ref">
-                <ul className="flex list-disc flex-col gap-1 pl-4">
-                  {arbitration.notes.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
-              </Notice>
-            </div>
-          </div>
-
-          <ReceiptCard job={job} />
-
-          <details className="panel p-5">
-            <summary className="label cursor-pointer">Raw receipt JSON</summary>
-            <pre className="code mt-3 max-h-[420px] overflow-auto text-[11.5px]">{prettyJson(job)}</pre>
-          </details>
-        </section>
-      ) : (
-        <section className="grid gap-6 lg:grid-cols-2">
-          <div className="panel p-5">
-            <Eyebrow>What happened</Eyebrow>
-            <p className="mt-3 text-[14px] leading-relaxed text-fg-2">
-              {job.flow === 'accept'
-                ? 'The seller delivered, the buyer accepted inside the review window, and the contract credited the seller the amount minus the platform fee. Payment is pulled, not pushed: the seller withdraws it in its own transaction.'
-                : 'The seller missed the delivery deadline. Anyone can close the job after that deadline, and the contract refunds the full amount to the buyer.'}
-            </p>
-            <dl className="mt-4 flex flex-col gap-2">
-              {Object.entries(job.withdrawals).map(([key, value]) => (
-                <KeyValue key={key} label={key}>
-                  <span className="font-mono">{/^\d+$/.test(value) ? `${amount(value)} USDC` : shortHash(value, 12, 6)}</span>
-                </KeyValue>
+          <TablePanel minWidth={820} head={<PanelHead icon="list" title="What the checks measured" />}>
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Check</th>
+                <th>Weight</th>
+                <th>Credit</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {arbitration.signals.criteria.map((c) => (
+                <tr key={c.id}>
+                  <td className="text-[14.5px]">{c.text}</td>
+                  <td>
+                    <Chip tone={c.kind === 'check' ? 'ref' : 'plain'}>{c.check ?? c.kind}</Chip>
+                  </td>
+                  <td className="num">{c.weight}</td>
+                  <td className="num">
+                    {c.kind === 'check' ? (
+                      <span className={`font-medium ${c.passed ? 'text-ref' : 'text-pip'}`}>{c.passed ? 'met' : c.credit?.toFixed(2)}</span>
+                    ) : (
+                      <span className="text-fg-3">open</span>
+                    )}
+                  </td>
+                  <td className="text-fg-2">{c.evidence}</td>
+                </tr>
               ))}
-            </dl>
+            </tbody>
+          </TablePanel>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Panel>
+              <PanelHead icon="sliders" title="Band and guardrail" />
+              <div className="px-1">
+                <BandVisual job={job} />
+              </div>
+              <Rows className="mt-auto">
+                <KeyValue label="Rule band">
+                  {arbitration.band.lowBps}–{arbitration.band.highBps} bps · centre{' '}
+                  {arbitration.band.center ?? Math.round((arbitration.band.lowBps + arbitration.band.highBps) / 2)}
+                </KeyValue>
+                <KeyValue label="Bounded band">
+                  {arbitration.boundedBand.lowBps}–{arbitration.boundedBand.highBps} bps
+                </KeyValue>
+                <KeyValue label="Clamped">{arbitration.clamped ? 'yes' : 'no, the centre was already inside'}</KeyValue>
+                <KeyValue label="Copy checked">
+                  {arbitration.signals.scoredCopy} · seller {arbitration.signals.sellerResponded ? 'responded' : 'did not respond'}
+                </KeyValue>
+                <KeyValue label="Artifacts">
+                  {arbitration.signals.artifactsVerifiable}/{arbitration.signals.artifactsDeclared} verify against themselves
+                </KeyValue>
+              </Rows>
+            </Panel>
+            <Panel>
+              <PanelHead icon="scale" title="Rationale, committed by hash">
+                <Hash value={arbitration.ruling.rationaleHash} head={8} tail={6} />
+              </PanelHead>
+              <p className="text-[15.5px] leading-relaxed text-fg-2">{arbitration.ruling.rationale}</p>
+              <ul className="mt-auto flex flex-col gap-3 border-t border-line pt-5 text-[14.5px] text-fg-2">
+                {arbitration.notes.map((note) => (
+                  <li key={note} className="flex items-start gap-3">
+                    <Icon name="check" className="mt-1 h-4 w-4 shrink-0 text-ref" />
+                    {note}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
           </div>
-          <div className="panel p-5">
-            <Eyebrow>Receipt file</Eyebrow>
-            <pre className="code mt-3 max-h-72 overflow-auto text-[11.5px]">{prettyJson(job)}</pre>
-          </div>
-        </section>
-      )}
-    </div>
+          {arbitration.flags.length > 0 ? (
+            <Notice tone="pip">
+              <ul className="flex flex-col gap-1">
+                {arbitration.flags.map((flag) => (
+                  <li key={flag}>{flag}</li>
+                ))}
+              </ul>
+            </Notice>
+          ) : null}
+          {receiptFirst ? null : <ReceiptCard job={job} />}
+          <RawJson title="Raw receipt JSON">{prettyJson(job)}</RawJson>
+        </Section>
+      ) : null}
+    </>
   );
 }
