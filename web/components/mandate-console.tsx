@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { Keypair } from '@stellar/stellar-sdk';
+import { useEffect, useState } from 'react';
+import { Account, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
+import { basicNodeSigner, type AssembledTransaction, type Result as ContractResult } from '@stellar/stellar-sdk/contract';
 
+import { Client as MandateClient } from '@/lib/mandate-bindings';
 import { txUrl } from '@/lib/format';
 
 import { Icon } from './icons';
@@ -10,12 +12,16 @@ import { ArrowUpRight, Chip, Hash } from './ui';
 
 /// The browser side of the agent mandate: "give an agent a key".
 ///
-/// 01 the agent makes its own Stellar key in this tab (the secret is shown once
-///    and never sent anywhere); 02 the principal approves limits (budget,
-///    per-job cap, daily cap, expiry, allowed seller) and the local engine
-///    signs the on-chain `set_mandate` call with the Testnet principal key;
-/// 03 the mandate contract enforces the limits and the principal can revoke in
-///    one tap. Every action is a real Testnet transaction with a hash.
+/// No wallet extension and no seed phrase. Like a device-key flow, this tab
+/// makes its own owner key and signs with it:
+/// 01 the tab makes an owner key; Stellar Friendbot gives it XLM and the engine
+///    faucet gives it a little Testnet USDC (the tab adds the USDC trustline);
+/// 02 the agent makes its own Stellar key in this tab (secret shown once);
+/// 03 the browser builds `set_mandate`, signs it with the owner key and sends
+///    it to Testnet (limits: budget, per-job cap, daily cap, seller, expiry);
+/// 04 the mandate contract enforces the limits; revoke in one tap and the
+///    unspent budget comes back to the owner account. Every step is a real
+///    Testnet transaction with a hash.
 
 /// The mandate as the engine returns it (normalizeMandate in engine/src/mandate.ts).
 type ChainMandate = {
@@ -36,6 +42,9 @@ type ChainMandate = {
 type Live = {
   configured?: boolean;
   contractId?: string;
+  rpcUrl?: string;
+  networkPassphrase?: string;
+  usdcIssuer?: string;
   version?: string;
   agent?: string;
   principal?: string;
@@ -47,10 +56,41 @@ type Live = {
   error?: string;
 };
 
+type Cfg = { contractId: string; rpcUrl: string; networkPassphrase: string; usdcIssuer: string };
+
 type Notice = { label: string; tx: string; extra?: string };
+type Funded = { usdc: string; usdcTx: string; trustTx: string };
 
 const G_ADDRESS = /^G[A-Z2-7]{55}$/;
 const FIELD = 'flex flex-col gap-2 text-[14px] text-fg-2';
+const OWNER_STORE = 'bound.owner.secret';
+const HORIZON_TESTNET = 'https://horizon-testnet.stellar.org';
+
+/// Contract error names by code (contracts/agent_mandate/src/error.rs). The
+/// browser gets the raw simulation text (`HostError: Error(Contract, #12)`), so
+/// the console maps the code to a plain-language message itself.
+const ERROR_NAMES: Record<string, string> = {
+  '1': 'MandateExists',
+  '2': 'MandateMissing',
+  '3': 'NotPrincipal',
+  '4': 'AgentIsPrincipal',
+  '5': 'InvalidCap',
+  '6': 'InvalidBudget',
+  '7': 'CapAboveBudget',
+  '8': 'ExpiryInPast',
+  '9': 'MandateRevoked',
+  '10': 'MandateExpired',
+  '11': 'AmountInvalid',
+  '12': 'AbovePerJobCap',
+  '13': 'BudgetExceeded',
+  '14': 'SellerNotAllowed',
+  '15': 'ExpiryNotReached',
+  '16': 'MathOverflow',
+  '17': 'EscrowCallFailed',
+  '18': 'EscrowRejected',
+  '19': 'InvalidDailyCap',
+  '20': 'AboveDailyCap',
+};
 
 /// "0.25" → "2500000" (7 decimals), without floating point.
 function toUnits(value: string, decimals = 7): string | null {
@@ -72,18 +112,44 @@ function when(unixSeconds: number | undefined | null): string {
   return new Date(unixSeconds * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
 
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/// Text of a failed simulation or send, including the host error the client
+/// keeps in `simulation.error`.
+function chainMessage(error: unknown): string {
+  const e = error as { message?: string; simulation?: { error?: string }; unwrapErr?: () => unknown } | null;
+  const sim = e?.simulation?.error;
+  if (sim) return sim;
+  if (e && typeof e.unwrapErr === 'function') {
+    try {
+      const inner = e.unwrapErr() as { message?: string } | null;
+      if (inner?.message) return inner.message;
+    } catch {
+      // ignore
+    }
+  }
+  return e?.message ?? String(error);
+}
+
 function friendly(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const raw = chainMessage(error);
+  const code = /#(\d+)/.exec(raw)?.[1];
+  const message = code && ERROR_NAMES[code] ? `${ERROR_NAMES[code]} (#${code}): ${raw}` : raw;
   if (/MandateExists/.test(message)) return 'This agent key already has a live mandate. Use a new key, or revoke the old mandate first.';
   if (/AgentIsPrincipal/.test(message)) return 'The agent key cannot be the principal account.';
   if (/CapAboveBudget|InvalidCap|InvalidBudget|InvalidDailyCap/.test(message)) return `The contract refused these limits: ${message}`;
   if (/ExpiryInPast/.test(message)) return 'The expiry must be in the future.';
   if (/MandateRevoked/.test(message)) return 'This mandate is already closed.';
   if (/MandateExpired/.test(message)) return 'This mandate has expired. Close it to return the unspent budget.';
-  if (/NotPrincipal/.test(message)) return 'Only the principal can do that.';
+  if (/NotPrincipal/.test(message)) return 'Only the principal (your owner key) can revoke this mandate.';
+  if (/trustline/i.test(message)) return 'The owner account needs a USDC trustline first. Press "Fund from testnet faucet" again.';
+  if (/not readable yet|not visible yet/i.test(message)) return 'The faucet is still funding the account. Try again in a moment.';
   if (/fetch failed|Failed to fetch|ERR_CONNECTION_REFUSED|ECONNREFUSED/i.test(message)) {
-    return 'Could not reach the engine. Start it with "cd engine && npm run server" and try again.';
+    return 'Could not reach the engine or the network. Start the engine with "cd engine && npm run server" and try again.';
   }
+  if (/insufficient/i.test(message)) return 'The faucet account does not have enough Testnet USDC right now. Use a smaller budget, or run the engine mandate demo to refill.';
   return message.slice(0, 300);
 }
 
@@ -96,18 +162,31 @@ export function MandateConsole({
   defaultSeller: string;
   defaultAgent: string;
 }) {
+  const [owner, setOwner] = useState<Keypair | null>(null);
+  const [funded, setFunded] = useState<Funded | null>(null);
   const [agentAddr, setAgentAddr] = useState(defaultAgent);
   const [agentSecret, setAgentSecret] = useState('');
-  const [copied, setCopied] = useState<'key' | 'secret' | null>(null);
-  const [totalBudget, setTotalBudget] = useState('0.50');
-  const [perJobCap, setPerJobCap] = useState('0.25');
-  const [perDayCap, setPerDayCap] = useState('0.30');
-  const [expiryMinutes, setExpiryMinutes] = useState('60');
+  const [copied, setCopied] = useState<'owner' | 'key' | 'secret' | null>(null);
+  const [totalBudget, setTotalBudget] = useState('0.10');
+  const [perJobCap, setPerJobCap] = useState('0.05');
+  const [perDayCap, setPerDayCap] = useState('0.05');
+  const [expiryMinutes, setExpiryMinutes] = useState('30');
   const [allowedSeller, setAllowedSeller] = useState(defaultSeller);
-  const [busy, setBusy] = useState<'key' | 'approve' | 'revoke' | 'read' | null>(null);
+  const [busy, setBusy] = useState<'owner' | 'fund' | 'key' | 'approve' | 'revoke' | 'read' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [live, setLive] = useState<Live | null>(null);
+  const [cfg, setCfg] = useState<Cfg | null>(null);
+
+  // Restore the owner key of this tab session. No network call here.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(OWNER_STORE);
+      if (saved) setOwner(Keypair.fromSecret(saved));
+    } catch {
+      // no saved owner key in this tab
+    }
+  }, []);
 
   const validAgent = G_ADDRESS.test(agentAddr.trim());
   const budgetUnits = toUnits(totalBudget);
@@ -127,13 +206,27 @@ export function MandateConsole({
     minutes >= 1 &&
     G_ADDRESS.test(allowedSeller.trim());
 
-  async function copy(value: string, which: 'key' | 'secret') {
+  async function copy(value: string, which: 'owner' | 'key' | 'secret') {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(which);
       setTimeout(() => setCopied(null), 1500);
     } catch {
       // clipboard may be unavailable; the value is still selectable
+    }
+  }
+
+  function createOwner() {
+    const pair = Keypair.random();
+    setOwner(pair);
+    setFunded(null);
+    setLive(null);
+    setNotice(null);
+    setError(null);
+    try {
+      sessionStorage.setItem(OWNER_STORE, pair.secret());
+    } catch {
+      // sessionStorage may be unavailable; the key still lives in memory
     }
   }
 
@@ -146,15 +239,40 @@ export function MandateConsole({
     setError(null);
   }
 
+  async function getCfg(): Promise<Cfg> {
+    if (cfg) return cfg;
+    const response = await fetch(`${engineUrl}/api/mandate`, { cache: 'no-store' });
+    const body = (await response.json().catch(() => ({}))) as Live;
+    if (!response.ok || !body.contractId || !body.rpcUrl || !body.networkPassphrase || !body.usdcIssuer) {
+      throw new Error(body.message ?? body.error ?? 'The engine did not return the mandate contract settings.');
+    }
+    const next: Cfg = {
+      contractId: body.contractId,
+      rpcUrl: body.rpcUrl,
+      networkPassphrase: body.networkPassphrase,
+      usdcIssuer: body.usdcIssuer,
+    };
+    setCfg(next);
+    return next;
+  }
+
+  async function fetchState(agent: string): Promise<Live> {
+    const query = G_ADDRESS.test(agent) ? `?agent=${agent}` : '';
+    const response = await fetch(`${engineUrl}/api/mandate${query}`, { cache: 'no-store' });
+    const body = (await response.json().catch(() => ({}))) as Live;
+    if (!response.ok) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
+    if (body.contractId && body.rpcUrl && body.networkPassphrase && body.usdcIssuer) {
+      setCfg({ contractId: body.contractId, rpcUrl: body.rpcUrl, networkPassphrase: body.networkPassphrase, usdcIssuer: body.usdcIssuer });
+    }
+    setLive(body);
+    return body;
+  }
+
   async function readChain(agent = agentAddr.trim()) {
     setBusy('read');
     setError(null);
     try {
-      const query = G_ADDRESS.test(agent) ? `?agent=${agent}` : '';
-      const response = await fetch(`${engineUrl}/api/mandate${query}`, { cache: 'no-store' });
-      const body = (await response.json().catch(() => ({}))) as Live;
-      if (!response.ok) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
-      setLive(body);
+      await fetchState(agent);
     } catch (cause) {
       setLive(null);
       setError(friendly(cause));
@@ -163,29 +281,133 @@ export function MandateConsole({
     }
   }
 
+  /// Build a mandate client whose signer is the owner key in this tab. The
+  /// browser signs the transaction and the auth entries; nothing is signed by
+  /// the engine.
+  function mandateClient(ownerKey: Keypair, config: Cfg): MandateClient {
+    const signer = basicNodeSigner(ownerKey, config.networkPassphrase);
+    return new MandateClient({
+      contractId: config.contractId,
+      networkPassphrase: config.networkPassphrase,
+      rpcUrl: config.rpcUrl,
+      publicKey: ownerKey.publicKey(),
+      signTransaction: signer.signTransaction,
+      signAuthEntry: signer.signAuthEntry,
+    });
+  }
+
+  async function sendSigned<T>(
+    ownerKey: Keypair,
+    config: Cfg,
+    build: (client: MandateClient) => Promise<AssembledTransaction<ContractResult<T>>>,
+  ): Promise<{ value: T; hash: string }> {
+    let assembled: AssembledTransaction<ContractResult<T>>;
+    try {
+      assembled = await build(mandateClient(ownerKey, config));
+    } catch (cause) {
+      throw new Error(chainMessage(cause));
+    }
+    const sent = await assembled.signAndSend();
+    const hash = sent.sendTransactionResponse?.hash ?? (sent.assembled?.built ? bytesToHex(sent.assembled.built.hash()) : '');
+    const got = sent.getTransactionResponse;
+    if (got && got.status !== 'SUCCESS') throw new Error(`Transaction ${hash} failed on chain (status ${got.status}).`);
+    const result = sent.result;
+    if (result.isErr()) throw new Error(chainMessage(result));
+    return { value: result.unwrap() as T, hash };
+  }
+
+  /// Fund the owner account: XLM from Stellar Friendbot, the USDC trustline
+  /// signed in this tab, then 0.15 Testnet USDC from the engine faucet.
+  async function fundOwner() {
+    if (!owner) return;
+    setBusy('fund');
+    setError(null);
+    setNotice(null);
+    try {
+      const config = await getCfg();
+      const account = owner.publicKey();
+      const fb = await fetch(`${engineUrl}/api/faucet/friendbot`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ account }),
+      });
+      const fbBody = (await fb.json().catch(() => ({}))) as { message?: string; error?: string };
+      if (!fb.ok) throw new Error(fbBody.message ?? fbBody.error ?? `The faucet answered ${fb.status}.`);
+
+      const accRes = await fetch(`${HORIZON_TESTNET}/accounts/${account}`);
+      if (!accRes.ok) throw new Error('Friendbot funded the account but it is not visible yet. Try again in a moment.');
+      const accJson = (await accRes.json()) as { sequence: string; balances: { asset_code?: string; asset_issuer?: string }[] };
+      const hasTrust = accJson.balances.some((b) => b.asset_code === 'USDC' && b.asset_issuer === config.usdcIssuer);
+      let trustTx = '';
+      if (!hasTrust) {
+        const tx = new TransactionBuilder(new Account(account, accJson.sequence), {
+          fee: BASE_FEE,
+          networkPassphrase: config.networkPassphrase,
+        })
+          .addOperation(Operation.changeTrust({ asset: new Asset('USDC', config.usdcIssuer) }))
+          .setTimeout(60)
+          .build();
+        tx.sign(owner);
+        const sub = await fetch(`${HORIZON_TESTNET}/transactions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: 'tx=' + encodeURIComponent(tx.toXDR()),
+        });
+        const subBody = (await sub.json().catch(() => ({}))) as { hash?: string; extras?: unknown };
+        if (!sub.ok) {
+          const text = JSON.stringify(subBody);
+          if (!/op_already_exists|already exists/i.test(text)) throw new Error(`Could not add the USDC trustline: ${text.slice(0, 200)}`);
+        } else {
+          trustTx = subBody.hash ?? '';
+        }
+      }
+
+      const usd = await fetch(`${engineUrl}/api/faucet`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ account }),
+      });
+      const usdBody = (await usd.json().catch(() => ({}))) as { usdc?: string; usdcTx?: string; message?: string; error?: string };
+      if (!usd.ok || !usdBody.usdcTx) throw new Error(usdBody.message ?? usdBody.error ?? `The faucet answered ${usd.status}.`);
+      setFunded({ usdc: usdBody.usdc ?? '0', usdcTx: usdBody.usdcTx, trustTx });
+      setNotice({
+        label: 'Owner account funded from the Testnet faucet',
+        tx: usdBody.usdcTx,
+        extra: `${usdc(usdBody.usdc)} Testnet USDC + XLM from Stellar Friendbot. The USDC trustline was signed in this browser.`,
+      });
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function approve() {
-    if (!validAgent || !validLimits) return;
+    if (!owner || !validAgent || !validLimits) return;
     setBusy('approve');
     setError(null);
     setNotice(null);
     try {
-      const response = await fetch(`${engineUrl}/api/mandate`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          agent: agentAddr.trim(),
-          // The engine parses decimal USDC strings ("0.10" -> 1000000 units).
-          totalBudget: totalBudget.trim(),
-          perJobCap: perJobCap.trim(),
-          perDayCap: perDayCap.trim(),
-          expiresInSeconds: Math.round(minutes * 60),
-          allowedSeller: allowedSeller.trim(),
+      const config = await getCfg();
+      const agent = agentAddr.trim();
+      const expiresAt = Math.floor(Date.now() / 1000) + Math.round(minutes * 60);
+      const { hash } = await sendSigned<unknown>(owner, config, (client) =>
+        client.set_mandate({
+          principal: owner.publicKey(),
+          agent,
+          per_job_cap: BigInt(jobUnits!),
+          per_day_cap: BigInt(dayUnits!),
+          total_budget: BigInt(budgetUnits!),
+          expires_at: BigInt(expiresAt),
+          allowed_seller: allowedSeller.trim(),
         }),
+      );
+      await fetchState(agent).catch(() => null);
+      setNotice({
+        label: 'Mandate approved on chain: signed in your browser with your owner key',
+        tx: hash,
+        extra: `${usdc(budgetUnits)} USDC budget · ${usdc(dayUnits)} USDC per day · ${usdc(jobUnits)} USDC per job`,
       });
-      const body = (await response.json().catch(() => ({}))) as { tx?: string; message?: string; error?: string; state?: Live };
-      if (!response.ok || !body.tx) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
-      if (body.state) setLive(body.state);
-      setNotice({ label: 'Mandate approved on chain', tx: body.tx, extra: `${usdc(budgetUnits)} USDC budget · ${usdc(dayUnits)} USDC per day · ${usdc(jobUnits)} USDC per job` });
     } catch (cause) {
       setError(friendly(cause));
     } finally {
@@ -194,21 +416,23 @@ export function MandateConsole({
   }
 
   async function revoke() {
+    if (!owner) return;
     const agent = live?.agent ?? agentAddr.trim();
     if (!G_ADDRESS.test(agent)) return;
     setBusy('revoke');
     setError(null);
     setNotice(null);
     try {
-      const response = await fetch(`${engineUrl}/api/mandate/revoke`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ agent }),
+      const config = await getCfg();
+      const { value, hash } = await sendSigned<bigint>(owner, config, (client) =>
+        client.revoke({ principal: owner.publicKey(), agent }),
+      );
+      await fetchState(agent).catch(() => null);
+      setNotice({
+        label: 'Mandate revoked: signed in your browser, unspent budget returned to your owner account',
+        tx: hash,
+        extra: `${usdc(String(value ?? '0'))} USDC came back to your owner account`,
       });
-      const body = (await response.json().catch(() => ({}))) as { tx?: string; returned?: string; message?: string; error?: string; state?: Live };
-      if (!response.ok || !body.tx) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
-      if (body.state) setLive(body.state);
-      setNotice({ label: 'Mandate revoked: unspent budget returned', tx: body.tx, extra: `${usdc(body.returned)} USDC came back to the principal` });
     } catch (cause) {
       setError(friendly(cause));
     } finally {
@@ -218,6 +442,7 @@ export function MandateConsole({
 
   const mandate = live?.mandate ?? null;
   const active = Boolean(live?.active);
+  const isMyMandate = Boolean(owner && mandate && mandate.principal === owner.publicKey());
   const statusChip = !mandate
     ? null
     : mandate.revoked
@@ -230,10 +455,58 @@ export function MandateConsole({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="mesh gap-px sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mesh gap-px sm:grid-cols-2 xl:grid-cols-4">
         <section className="flex flex-col gap-4 p-[clamp(18px,2.2vw,28px)]">
           <div className="flex items-center gap-3">
             <span className="keytile text-[14px] font-semibold num">01</span>
+            <h3 className="h3">Your owner account</h3>
+          </div>
+          <p className="text-[15px] leading-relaxed text-fg-2">
+            No wallet extension and no seed phrase. This tab makes a Stellar owner key; the browser signs the mandate
+            calls with it. If you refresh the tab, the key stays in this session.
+          </p>
+          {!owner ? (
+            <button type="button" className="btn btn-sm self-start" onClick={createOwner} disabled={busy !== null}>
+              <Icon name="key" className="h-4 w-4" />
+              Create owner account
+            </button>
+          ) : (
+            <>
+              <label className={FIELD}>
+                Owner public key (your account)
+                <input className="input font-mono !text-[12.5px]" aria-label="Owner public key" readOnly value={owner.publicKey()} spellCheck={false} />
+              </label>
+              <div className="flex flex-wrap gap-2.5">
+                <button type="button" className="btn btn-sm" onClick={() => void copy(owner.publicKey(), 'owner')}>
+                  {copied === 'owner' ? 'Address copied' : 'Copy owner address'}
+                </button>
+                {!funded ? (
+                  <button type="button" className="btn btn-sm btn-ref" onClick={() => void fundOwner()} disabled={busy !== null}>
+                    {busy === 'fund' ? 'Funding…' : 'Fund from testnet faucet'}
+                  </button>
+                ) : null}
+                <button type="button" className="btn btn-sm" onClick={createOwner} disabled={busy !== null}>
+                  New owner key
+                </button>
+              </div>
+              {funded ? (
+                <p className="text-[13px] leading-relaxed text-fg-3">
+                  Funded: {usdc(funded.usdc)} Testnet USDC (tx <Hash value={funded.usdcTx} kind="tx" head={8} tail={6} />) + XLM
+                  from Friendbot.
+                </p>
+              ) : (
+                <p className="text-[13px] leading-relaxed text-fg-3">
+                  The faucet gives XLM from Stellar Friendbot and 0.15 Testnet USDC from the recorded buyer account. The
+                  browser adds the USDC trustline itself.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-4 p-[clamp(18px,2.2vw,28px)]">
+          <div className="flex items-center gap-3">
+            <span className="keytile text-[14px] font-semibold num">02</span>
             <h3 className="h3">The agent asks</h3>
           </div>
           <p className="text-[15px] leading-relaxed text-fg-2">
@@ -275,12 +548,12 @@ export function MandateConsole({
 
         <section className="flex flex-col gap-4 p-[clamp(18px,2.2vw,28px)]">
           <div className="flex items-center gap-3">
-            <span className="keytile text-[14px] font-semibold num">02</span>
+            <span className="keytile text-[14px] font-semibold num">03</span>
             <h3 className="h3">You approve with limits</h3>
           </div>
           <p className="text-[15px] leading-relaxed text-fg-2">
             One on-chain call authorizes that key: a total budget, a daily cap, a per-job cap, one allowed seller and an
-            expiry. USDC leaves the principal account and sits in the mandate contract.
+            expiry. USDC leaves your owner account and sits in the mandate contract.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={FIELD}>
@@ -304,39 +577,53 @@ export function MandateConsole({
             Allowed seller
             <input className="input font-mono !text-[12.5px]" aria-label="Allowed seller" value={allowedSeller} onChange={(event) => setAllowedSeller(event.target.value.trim())} spellCheck={false} />
           </label>
-          <button type="button" className="btn btn-ref self-start" onClick={() => void approve()} disabled={busy !== null || !validAgent || !validLimits}>
-            {busy === 'approve' ? 'Approving…' : 'Approve: give this key a mandate'}
+          <button
+            type="button"
+            className="btn btn-ref self-start"
+            onClick={() => void approve()}
+            disabled={busy !== null || !owner || !validAgent || !validLimits}
+          >
+            {busy === 'approve' ? 'Signing in your browser…' : 'Approve: sign with your owner key'}
           </button>
+          {!owner ? (
+            <p className="text-[13px] leading-relaxed text-fg-3">Create and fund your owner account in step 01 first.</p>
+          ) : null}
           {!validLimits ? (
             <p className="text-[13px] leading-relaxed text-fg-3">
               Use positive amounts with per job ≤ per day ≤ total budget and a whole number of minutes.
             </p>
           ) : null}
           <p className="text-[13px] leading-relaxed text-fg-3">
-            The local engine signs with the Testnet principal key in <code className="font-mono text-[12.5px]">engine/.env</code>.
-            The browser holds no principal key.
+            Your browser builds <code className="font-mono text-[12.5px]">set_mandate</code>, signs it with the owner key
+            and sends it to Stellar Testnet. The engine does not sign this call.
           </p>
         </section>
 
         <section className="flex flex-col gap-4 p-[clamp(18px,2.2vw,28px)]">
           <div className="flex items-center gap-3">
-            <span className="keytile text-[14px] font-semibold num">03</span>
+            <span className="keytile text-[14px] font-semibold num">04</span>
             <h3 className="h3">The contract enforces it</h3>
           </div>
           <p className="text-[15px] leading-relaxed text-fg-2">
-            Every call checks the budget, the daily cap, the per-job cap, the allowed seller and the expiry in code. Revoke in
-            one tap and the unspent budget comes straight back.
+            Every call checks the budget, the daily cap, the per-job cap, the allowed seller and the expiry in code. Revoke
+            in one tap and the unspent budget comes straight back to your owner account.
           </p>
           <div className="flex flex-wrap gap-2.5">
             <button type="button" className="btn btn-sm" onClick={() => void readChain()} disabled={busy !== null}>
               {busy === 'read' ? 'Reading…' : 'Read live mandate'}
             </button>
-            {active ? (
+            {active && isMyMandate ? (
               <button type="button" className="btn btn-sm" onClick={() => void revoke()} disabled={busy !== null}>
-                {busy === 'revoke' ? 'Revoking…' : 'Revoke in one tap'}
+                {busy === 'revoke' ? 'Signing in your browser…' : 'Revoke in one tap'}
               </button>
             ) : null}
           </div>
+          {active && mandate && owner && !isMyMandate ? (
+            <p className="text-[13px] leading-relaxed text-fg-3">
+              This live mandate belongs to another principal. Only its principal can revoke it. Approve a mandate with your
+              own owner key first, or read an agent key that your owner account controls.
+            </p>
+          ) : null}
           {live && live.configured === false ? (
             <p className="text-[14px] leading-relaxed text-pip">{live.message ?? 'The mandate contract is not configured in engine/.env.'}</p>
           ) : null}
@@ -355,6 +642,7 @@ export function MandateConsole({
                   ['Remaining today', `${usdc(live?.remainingToday, 4)} USDC`],
                   ['Cap per job', `${usdc(mandate.perJobCap)} USDC`],
                   ['Expires', when(mandate.expiresAt)],
+                  ['Principal', mandate.principal],
                   ['Agent key', mandate.agent],
                 ].map(([label, value]) => (
                   <div key={String(label)} className="flex items-center justify-between gap-4 py-2.5">

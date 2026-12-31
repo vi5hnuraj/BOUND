@@ -44,8 +44,9 @@ export default function AgentsPage() {
       <Body>
         <Section className="flex flex-col gap-9">
           <SectionHead title="Give an agent a key." accent="Keep the account.">
-            The agent makes its own key, you approve the limits in one on-chain call, and the mandate contract enforces them on
-            every job and every paid API call. Pick an agent key above, set its budget, and revoke it whenever you like.
+            No wallet extension needed. This tab makes an owner account, funds it from the Testnet faucet (Friendbot XLM and
+            a little Testnet USDC), makes an agent key, and signs the approve and revoke calls itself. The mandate contract
+            enforces the limits on every job and every paid API call. Revoke whenever you like.
           </SectionHead>
           <MandateConsole
             engineUrl={process.env['NEXT_PUBLIC_ENGINE_URL'] ?? 'http://127.0.0.1:8787'}
