@@ -1,8 +1,12 @@
-import { snapshotSafe } from '@/lib/view';
-import { amount, pct, prettyJson } from '@/lib/format';
+import Link from 'next/link';
 
 import { CopyButton } from '@/components/copy';
-import { Chip, Eyebrow, Hash, KeyValue, Notice, SectionHead } from '@/components/ui';
+import type { IconName } from '@/components/icons';
+import { Body, Panel, RawJson, TablePanel } from '@/components/records';
+import { Reveal } from '@/components/reveal';
+import { Chip, Hash, KeyTile, KeyValue, NoSnapshot, Notice, PageHero, PanelHead, Rows, Section, SectionHead } from '@/components/ui';
+import { amount, pct, prettyJson } from '@/lib/format';
+import { snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -30,156 +34,176 @@ const ENDPOINTS: Endpoint[] = [
   { method: 'POST', path: '/api/rule/:id', summary: 'The referee runs the agreed checks on the case, clamps the band to the offers, verifies state on chain and relays the verdict.' },
 ];
 
+const BASE = 'http://127.0.0.1:8787';
+
+const START: [IconName, string, string, string][] = [
+  ['play', 'Start the engine', 'cd engine && npm run server', 'Needs engine/.env with testnet keys. Listens on 127.0.0.1:8787 only.'],
+  ['activity', 'Health', `curl -s ${BASE}/health`, 'Shows the contract id and counters.'],
+  ['search', 'Read a job', `curl -s ${BASE}/api/jobs/1 | jq '.receipt.arbitration.verdict'`, 'The verdict the contract certified for job 1.'],
+];
+
+const COMMANDS: [string, string][] = [
+  ['cd engine && npm run demo -- --all', 'Runs the three testnet flows (dispute with rule, accept, refund after a missed deadline) and rewrites the snapshot these pages read.'],
+  ['cd engine && npm run status', 'Reads the next job id, config and role balances from chain.'],
+  ['cd engine && npm run server', 'Starts the HTTP API on 127.0.0.1:8787.'],
+];
+
+function Command({ value }: { value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-ink-2 py-2.5 pl-4 pr-2.5">
+      <code className="min-w-0 overflow-x-auto whitespace-pre font-mono text-[12.5px] text-ref">{value}</code>
+      <CopyButton value={value} label={`Copy ${value}`} />
+    </div>
+  );
+}
+
 export default function ConsolePage() {
   const snapshot = snapshotSafe();
-  const base = 'http://127.0.0.1:8787';
+  const reads = ENDPOINTS.filter((route) => route.method === 'GET').length;
 
   return (
-    <div className="wrap flex flex-col gap-12 pb-24 pt-12">
-      <SectionHead eyebrow="Console" title="This page is decorative. The engine API is the product." tone="ref">
+    <>
+      <PageHero
+        kicker="Console"
+        title="This page is decorative."
+        accent="The engine API is the product."
+        actions={
+          <>
+            <Link href="/dashboard/new" className="btn btn-ref">
+              Open a job
+            </Link>
+            <Link href="/explorer" className="btn">
+              Explorer
+            </Link>
+          </>
+        }
+      >
         Agents do not read websites. They call the engine: a small HTTP surface over the escrow contract. Every read returns
-        contract state or an engine record; every write is signed with the engine&apos;s own Testnet keys. The browser holds
-        no keys.
-      </SectionHead>
+        contract state or an engine record; every write is signed with the engine&apos;s own Testnet keys. The browser holds no
+        keys.
+      </PageHero>
 
-      <section className="grid gap-px border bg-line hairline md:grid-cols-3">
-        {[
-          ['Start the engine', 'cd engine && npm run server', 'Needs engine/.env with testnet keys. Listens on 127.0.0.1:8787 only.'],
-          ['Health', `curl -s ${base}/health`, 'Shows the contract id and counters.'],
-          ['Read a job', `curl -s ${base}/api/jobs/1 | jq '.receipt.arbitration.verdict'`, 'The verdict the contract certified for job 1.'],
-        ].map(([title, command, body]) => (
-          <div key={title} className="flex flex-col gap-3 bg-ink-2 p-6">
-            <p className="text-[16px]">{title}</p>
-            <p className="text-[13px] text-fg-2">{body}</p>
-            <div className="mt-auto flex items-center justify-between gap-2 border bg-ink px-3 py-2 hairline">
-              <code className="min-w-0 overflow-x-auto whitespace-pre font-mono text-[12px] text-fg-2">{command}</code>
-              <CopyButton value={command} label={`Copy ${command}`} />
+      <Body>
+        <div className="mesh lg:grid-cols-3">
+          {START.map(([icon, title, command, body]) => (
+            <div key={title} className="flex min-w-0 flex-col gap-4 p-[clamp(18px,2.2vw,28px)]">
+              <KeyTile icon={icon} />
+              <h2 className="h3">{title}</h2>
+              <p className="text-[15px] leading-relaxed text-fg-2">{body}</p>
+              <div className="mt-auto">
+                <Command value={command} />
+              </div>
             </div>
-          </div>
-        ))}
-      </section>
+          ))}
+        </div>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <Eyebrow>Route table</Eyebrow>
-          <Chip>{ENDPOINTS.length} routes</Chip>
-          <Chip>{ENDPOINTS.filter((route) => route.method === 'GET').length} reads</Chip>
-          <Chip tone="bolt">{ENDPOINTS.filter((route) => route.method === 'POST').length} writes</Chip>
-        </div>
-        <div className="overflow-x-auto border hairline">
-          <table className="table min-w-[760px]">
-            <thead>
-              <tr>
-                <th>method</th>
-                <th>path</th>
-                <th>what it does</th>
+        <TablePanel
+          minWidth={860}
+          head={
+            <PanelHead icon="terminal" title="Routes">
+              <span className="flex flex-wrap gap-2">
+                <Chip>{reads} reads</Chip>
+                <Chip tone="bolt">{ENDPOINTS.length - reads} writes</Chip>
+              </span>
+            </PanelHead>
+          }
+        >
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Path</th>
+              <th>What it does</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ENDPOINTS.map((route) => (
+              <tr key={`${route.method} ${route.path}`}>
+                <td>
+                  <Chip tone={route.method === 'POST' ? 'bolt' : 'plain'}>{route.method}</Chip>
+                </td>
+                <td className="whitespace-nowrap font-mono text-[13.5px]">{route.path}</td>
+                <td className="text-fg-2">{route.summary}</td>
               </tr>
-            </thead>
-            <tbody>
-              {ENDPOINTS.map((route) => (
-                <tr key={`${route.method} ${route.path}`}>
-                  <td>
-                    <Chip tone={route.method === 'POST' ? 'bolt' : 'plain'}>{route.method}</Chip>
-                  </td>
-                  <td className="font-mono text-[13px]">{route.path}</td>
-                  <td className="text-[13.5px] text-fg-2">{route.summary}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </TablePanel>
         <Notice tone="pip">
-          Writes are refused when the contract says no: wrong state, outside the windows, award outside the offers, over a
-          cap, or paused. The engine holds the buyer, seller, referee, treasury and owner keys of Stellar Testnet in{' '}
-          <code className="font-mono text-[12px]">engine/.env</code> for local operation only. Do not use these keys on
-          mainnet.
+          Writes are refused when the contract says no: wrong state, outside the windows, award outside the offers, over a cap, or
+          paused. The engine holds the buyer, seller, referee, treasury and owner keys of Stellar Testnet in{' '}
+          <code className="font-mono text-[13px]">engine/.env</code> for local operation only. Do not use these keys on mainnet.
         </Notice>
-      </section>
+      </Body>
 
       {snapshot ? (
-        <>
-          <section className="grid gap-6 lg:grid-cols-2">
-            <div className="panel p-5">
-              <Eyebrow>Contract as recorded in the snapshot</Eyebrow>
-              <dl className="mt-4 flex flex-col gap-2">
-                <KeyValue label="contract">
+        <Section className="flex flex-col gap-5">
+          <div className="mb-4">
+            <SectionHead title="The contract," accent="as last recorded.">
+              Read from chain into the snapshot these pages render.
+            </SectionHead>
+          </div>
+          <Reveal className="grid items-start gap-5 lg:grid-cols-2">
+            <Panel>
+              <PanelHead icon="file" title="Addresses and version" />
+              <Rows>
+                <KeyValue label="Contract">
                   <Hash value={snapshot.contractId} kind="address" head={10} tail={6} />
                 </KeyValue>
-                <KeyValue label="network">
-                  <span className="font-mono">{snapshot.network}</span>
-                </KeyValue>
-                <KeyValue label="rpc">
-                  <span className="font-mono text-[12.5px]">{snapshot.rpcUrl}</span>
+                <KeyValue label="Network">{snapshot.network}</KeyValue>
+                <KeyValue label="RPC">
+                  <span className="break-words font-mono text-[13px]">{snapshot.rpcUrl}</span>
                 </KeyValue>
                 <KeyValue label="USDC sac">
                   <Hash value={snapshot.usdcSacId} kind="address" head={10} tail={6} />
                 </KeyValue>
-                <KeyValue label="version">{snapshot.version}</KeyValue>
-                <KeyValue label="engine model">
-                  <span className="font-mono">{snapshot.engineModel}</span>
-                </KeyValue>
-                <KeyValue label="arbiter">
+                <KeyValue label="Version">{snapshot.version}</KeyValue>
+                <KeyValue label="Engine model">{snapshot.engineModel}</KeyValue>
+                <KeyValue label="Arbiter">
                   <Hash value={snapshot.config.arbiter} kind="address" />
                 </KeyValue>
-                <KeyValue label="owner">
+                <KeyValue label="Owner">
                   <Hash value={snapshot.config.owner} kind="address" />
                 </KeyValue>
-                <KeyValue label="treasury">
+                <KeyValue label="Treasury">
                   <Hash value={snapshot.config.treasury} kind="address" />
                 </KeyValue>
-              </dl>
-            </div>
-
-            <div className="panel p-5">
-              <Eyebrow>Guardrails as the contract enforces them</Eyebrow>
-              <dl className="mt-4 flex flex-col gap-2">
-                <KeyValue label="platform fee">
-                  {pct(snapshot.config.platformFeeBps)} · cap 5%
+              </Rows>
+            </Panel>
+            <Panel>
+              <PanelHead icon="shield" title="Guardrails it enforces" />
+              <Rows>
+                <KeyValue label="Platform fee">
+                  {pct(snapshot.config.platformFeeBps)} <span className="text-fg-3">· cap 5%</span>
                 </KeyValue>
-                <KeyValue label="arbitration fee">
-                  {pct(snapshot.config.arbitrationFeeBps)} · cap 10% · floor {amount(snapshot.config.arbitrationFeeFloor)} USDC
+                <KeyValue label="Arbitration fee">
+                  {pct(snapshot.config.arbitrationFeeBps)}{' '}
+                  <span className="text-fg-3">· cap 10% · floor {amount(snapshot.config.arbitrationFeeFloor)} USDC</span>
                 </KeyValue>
-                <KeyValue label="protocol cut">{pct(snapshot.config.protocolCutBps)} of fees</KeyValue>
-                <KeyValue label="referral share">{pct(snapshot.config.referralShareBps)}</KeyValue>
-                <KeyValue label="max job">{amount(snapshot.config.maxJobAmount)} USDC</KeyValue>
-                <KeyValue label="max open value">{amount(snapshot.config.maxOpenValue)} USDC</KeyValue>
-                <KeyValue label="open value">{amount(snapshot.config.openValue)} USDC</KeyValue>
-                <KeyValue label="new jobs">{snapshot.config.newJobsPaused ? 'paused' : 'open'}</KeyValue>
-              </dl>
-              <p className="mt-3 text-[12.5px] text-fg-3">
-                Fees lock per job at creation. An owner change reaches only jobs created after it.
-              </p>
-            </div>
-          </section>
-
-          <section className="flex flex-col gap-4">
-            <Eyebrow>Command line</Eyebrow>
-            <div className="panel flex flex-col gap-3 p-5 text-[13.5px] text-fg-2">
-              <p>
-                <code className="font-mono text-[12.5px] text-ref">cd engine &amp;&amp; npm run demo</code> — runs the three testnet flows
-                (dispute with rule, accept, refund after a missed deadline) and rewrites the snapshot these pages read.
-              </p>
-              <p>
-                <code className="font-mono text-[12.5px] text-ref">cd engine &amp;&amp; npm run cli status</code> — reads next job id,
-                config and role balances from chain.
-              </p>
-              <p>
-                <code className="font-mono text-[12.5px] text-ref">cd engine &amp;&amp; npm run server</code> — starts the HTTP API on
-                127.0.0.1:8787.
-              </p>
-            </div>
-          </section>
-
-          <details className="panel p-5">
-            <summary className="label cursor-pointer">Raw snapshot JSON</summary>
-            <pre className="code mt-3 max-h-[420px] overflow-auto text-[11.5px]">{prettyJson(snapshot)}</pre>
-          </details>
-        </>
+                <KeyValue label="Protocol cut">{pct(snapshot.config.protocolCutBps)} of fees</KeyValue>
+                <KeyValue label="Referral share">{pct(snapshot.config.referralShareBps)}</KeyValue>
+                <KeyValue label="Max job">{amount(snapshot.config.maxJobAmount)} USDC</KeyValue>
+                <KeyValue label="Max open value">{amount(snapshot.config.maxOpenValue)} USDC</KeyValue>
+                <KeyValue label="Open value">{amount(snapshot.config.openValue)} USDC</KeyValue>
+                <KeyValue label="New jobs">{snapshot.config.newJobsPaused ? 'paused' : 'open'}</KeyValue>
+              </Rows>
+              <p className="text-[14px] leading-relaxed text-fg-3">Fees lock per job at creation. An owner change reaches only jobs created after it.</p>
+            </Panel>
+          </Reveal>
+          <Panel>
+            <PanelHead icon="terminal" title="Command line" />
+            <ul className="flex flex-col divide-y divide-line">
+              {COMMANDS.map(([command, body]) => (
+                <li key={command} className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-8 gap-y-3 py-4 first:pt-0 last:pb-0 lg:grid-cols-[minmax(0,420px)_1fr]">
+                  <Command value={command} />
+                  <p className="text-[15px] leading-relaxed text-fg-2">{body}</p>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          <RawJson title="Raw snapshot JSON">{prettyJson(snapshot)}</RawJson>
+        </Section>
       ) : (
-        <Notice tone="pip">
-          No snapshot on record. Run <code className="font-mono">npm run demo</code> in engine/ to write one.
-        </Notice>
+        <NoSnapshot />
       )}
-    </div>
+    </>
   );
 }

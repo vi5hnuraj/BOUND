@@ -1,9 +1,30 @@
-import { amount } from '@/lib/format';
+import type { ReactNode } from 'react';
+
+import { exact } from '@/lib/format';
 import { disputeSettlement } from '@/lib/rules';
 import type { Receipt } from '@/lib/types';
 
 import { CopyButton } from './copy';
+import { Icon } from './icons';
 import { Hash } from './ui';
+
+function Line({ label, children, tone = '' }: { label: string; children: ReactNode; tone?: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2.5">
+      <dt className="text-[14px] text-fg-3">{label}</dt>
+      <dd className={`text-right text-[14.5px] num ${tone}`}>{children}</dd>
+    </div>
+  );
+}
+
+function Verified({ ok, good, bad }: { ok: boolean; good: string; bad: string }) {
+  return (
+    <p className={`flex items-start gap-2.5 text-[14px] leading-snug ${ok ? 'text-ref' : 'text-fail'}`}>
+      <Icon name={ok ? 'check' : 'x'} className="mt-0.5 h-4 w-4 shrink-0" />
+      {ok ? good : bad}
+    </p>
+  );
+}
 
 /// The ruling as a receipt. The money lines are the ones the chain paid; the
 /// split is recomputed with the contract's own arithmetic and must agree.
@@ -22,94 +43,89 @@ export function ReceiptCard({ job }: { job: Receipt }) {
   const curl = `curl -s http://127.0.0.1:8787/api/jobs/${job.jobId} | jq '.receipt.arbitration.verdict'`;
 
   return (
-    <div className="panel-sunk relative border-dashed p-5 font-mono text-[12.5px] leading-[1.9]">
-      <span className="anim-stamp absolute right-5 top-4 border-2 border-ref px-2 py-0.5 text-[11px] font-bold tracking-[0.14em] text-ref">
-        SETTLED ON CHAIN
-      </span>
-      <dl className="grid grid-cols-[150px_minmax(0,1fr)] gap-x-4 pr-28 max-sm:grid-cols-1 max-sm:pr-0">
-        <dt className="text-fg-3">job</dt>
-        <dd>{job.jobId}</dd>
-        <dt className="text-fg-3">termsHash</dt>
-        <dd>
-          <Hash value={job.termsHash} head={10} tail={6} />
-        </dd>
-        {job.deliverable ? (
-          <>
-            <dt className="text-fg-3">deliverableHash</dt>
-            <dd>
-              <Hash value={job.deliverable.hash} head={10} tail={6} />
-            </dd>
-          </>
-        ) : null}
-        {job.disputeHash ? (
-          <>
-            <dt className="text-fg-3">disputeHash</dt>
-            <dd>
-              <Hash value={job.disputeHash} head={10} tail={6} />
-            </dd>
-          </>
-        ) : null}
-        <dt className="text-fg-3">verdict digest</dt>
-        <dd className={arbitration.certified ? 'text-ref' : 'text-fail'}>
-          <Hash value={arbitration.digest} head={10} tail={6} />
-        </dd>
-        <dt className="text-fg-3">signed by</dt>
-        <dd>
-          <Hash value={job.arbiter} kind="address" />
-          <span className="ml-2 text-fg-3">· {arbitration.model}, authorised by the refund key on chain</span>
-        </dd>
-        <dt className="text-fg-3">certification</dt>
-        <dd className={arbitration.certified ? 'text-ref' : 'text-fail'}>
-          {arbitration.certified
-            ? '✓ off-chain digest == on-chain verdict_digest'
-            : '✕ the contract disagrees with this digest; do not rely on this ruling'}
-        </dd>
-        <dt className="text-fg-3">award</dt>
-        <dd className="text-ref">
-          {verdict.sellerAwardBps} bps · {(verdict.sellerAwardBps / 100).toFixed(2)}%
-          <span className="text-fg-3">
-            {' '}
-            · band {ruling.band.lowBps}–{ruling.band.highBps}, offers {ruling.offers.lowBps}–{ruling.offers.highBps}
+    <div className="stage min-w-0">
+      <div className="stage-in">
+        <div className="flex flex-wrap items-start justify-between gap-4 p-[clamp(18px,2.4vw,32px)] pb-0">
+          <div>
+            <p className="text-[14px] text-fg-3">Receipt · job #{job.jobId}</p>
+            <p className="mt-1 text-[clamp(20px,1.9vw,25px)] font-semibold tracking-[-0.025em] num">
+              {verdict.sellerAwardBps} bps · {(verdict.sellerAwardBps / 100).toFixed(2)}% to the seller
+            </p>
+            <p className="mt-1 text-[14px] text-fg-3 num">
+              band {ruling.band.lowBps}–{ruling.band.highBps}, offers {ruling.offers.lowBps}–{ruling.offers.highBps}
+            </p>
+          </div>
+          <span className="anim-stamp rotate-[-6deg] rounded-lg border-2 border-ref px-3 py-1 text-[13px] font-bold tracking-[0.06em] text-ref">
+            SETTLED ON CHAIN
           </span>
-        </dd>
-        <dt className="text-fg-3">resolved in</dt>
-        <dd>
-          {arbitration.tx ? <Hash value={arbitration.tx.hash} kind="tx" head={10} tail={6} /> : '—'}
-        </dd>
-      </dl>
-      <div className="perforation my-4" />
-      <dl className="grid grid-cols-[150px_minmax(0,1fr)] gap-x-4 max-sm:grid-cols-1">
-        <dt className="text-fg-3">escrowed</dt>
-        <dd className="num">{amount(money.amount)} USDC</dd>
-        <dt className="text-fg-3">to seller</dt>
-        <dd className="num text-bolt">
-          {amount(money.sellerAmount)} USDC
-          <span className="text-fg-3"> · incl. {amount(money.bondToSeller)} of the bond</span>
-        </dd>
-        <dt className="text-fg-3">to buyer</dt>
-        <dd className="num text-pip">{amount(money.buyerAmount)} USDC</dd>
-        <dt className="text-fg-3">arbitration fee</dt>
-        <dd className="num">
-          {amount(money.arbitrationFee)} USDC <span className="text-fg-3">· {money.arbitrationFeeBps} bps, loser pays</span>
-        </dd>
-        <dt className="text-fg-3">dispute bond</dt>
-        <dd className="num">
-          {amount(money.bond)} USDC <span className="text-fg-3">· 5%</span>
-        </dd>
-        <dt className="text-fg-3">math check</dt>
-        <dd className={agrees ? 'text-ref' : 'text-fail'}>
-          {agrees
-            ? '✓ disputeSettlement reproduces these payouts to the unit'
-            : '✕ payouts differ from disputeSettlement'}
-        </dd>
-      </dl>
-      <div className="mt-5 flex items-start justify-between gap-3 border bg-ink px-4 py-3 hairline">
-        <code className="min-w-0 overflow-x-auto whitespace-pre text-[12px] text-fg-2">
-          <span className="text-fg-3"># Verify it yourself</span>
-          {'\n'}
-          {curl}
-        </code>
-        <CopyButton value={curl} label="Copy the verify command" />
+        </div>
+
+        <div className="grid gap-x-12 p-[clamp(18px,2.4vw,32px)] lg:grid-cols-2">
+          <dl className="divide-y divide-line">
+            <Line label="Escrowed">{exact(money.amount)} USDC</Line>
+            <Line label="Dispute bond">
+              {exact(money.bond)} USDC <span className="text-fg-3">· 5%</span>
+            </Line>
+            <Line label="To the seller" tone="font-medium text-bolt">
+              {exact(money.sellerAmount)} USDC <span className="font-normal text-fg-3">· incl. {exact(money.bondToSeller)} of the bond</span>
+            </Line>
+            <Line label="To the buyer" tone="font-medium text-pip">
+              {exact(money.buyerAmount)} USDC
+            </Line>
+            <Line label="Arbitration fee">
+              {exact(money.arbitrationFee)} USDC <span className="text-fg-3">· {money.arbitrationFeeBps} bps, loser pays</span>
+            </Line>
+          </dl>
+          <div className="perforation my-5 lg:hidden" />
+          <dl className="divide-y divide-line">
+            <Line label="Terms hash">
+              <Hash value={job.termsHash} head={10} tail={6} />
+            </Line>
+            {job.deliverable ? (
+              <Line label="Deliverable hash">
+                <Hash value={job.deliverable.hash} head={10} tail={6} />
+              </Line>
+            ) : null}
+            {job.disputeHash ? (
+              <Line label="Dispute hash">
+                <Hash value={job.disputeHash} head={10} tail={6} />
+              </Line>
+            ) : null}
+            <Line label="Verdict digest">
+              <Hash value={arbitration.digest} head={10} tail={6} />
+            </Line>
+            <Line label="Resolved in">{arbitration.tx ? <Hash value={arbitration.tx.hash} kind="tx" head={10} tail={6} /> : '—'}</Line>
+            <Line label="Signed by">
+              <Hash value={job.arbiter} kind="address" />
+            </Line>
+          </dl>
+        </div>
+
+        <div className="perforation mx-[clamp(18px,2.4vw,32px)]" />
+        <div className="grid gap-3 px-[clamp(18px,2.4vw,32px)] py-6 lg:grid-cols-2 lg:gap-x-12">
+          <Verified
+            ok={agrees}
+            good="disputeSettlement reproduces these payouts to the unit"
+            bad="Payouts differ from disputeSettlement"
+          />
+          <Verified
+            ok={arbitration.certified}
+            good="Off-chain digest matches the on-chain verdict_digest"
+            bad="The contract disagrees with this digest; do not rely on this ruling"
+          />
+          <p className="text-[13.5px] text-fg-3 lg:col-span-2">
+            Ruled by {arbitration.model}, authorised by the referee&apos;s key on chain.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-line bg-panel px-[clamp(18px,2.4vw,32px)] py-4">
+          <code className="min-w-0 overflow-x-auto whitespace-pre font-mono text-[12.5px] text-fg-2">
+            <span className="text-fg-3"># Verify it yourself</span>
+            {'\n'}
+            {curl}
+          </code>
+          <CopyButton value={curl} label="Copy the verify command" />
+        </div>
       </div>
     </div>
   );

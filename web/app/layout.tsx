@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
-import { Footer, Header } from '@/components/shell';
+import { Footer } from '@/components/shell';
+import { SiteHeader } from '@/components/site-header';
 
 import './globals.css';
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.svg' },
 };
 
-export const viewport: Viewport = { themeColor: '#0c0c0d', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#ffffff', colorScheme: 'light' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50">
           Skip to content
         </a>
-        <Header />
+        <SiteHeader />
         <main id="main">{children}</main>
         <Footer />
       </body>

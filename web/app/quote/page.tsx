@@ -1,8 +1,10 @@
-import { snapshotSafe } from '@/lib/view';
-import { amount, pct } from '@/lib/format';
+import Link from 'next/link';
 
 import { QuoteCalculator } from '@/components/quote-calculator';
-import { Eyebrow, Notice } from '@/components/ui';
+import { Body } from '@/components/records';
+import { Chip, NoSnapshot, PageHero } from '@/components/ui';
+import { amount, pct } from '@/lib/format';
+import { snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -12,32 +14,47 @@ export const metadata = {
 
 export default function QuotePage() {
   const snapshot = snapshotSafe();
-  if (!snapshot) {
-    return (
-      <div className="wrap py-16">
-        <Notice tone="pip">No snapshot on record. Run <code className="font-mono">npm run demo</code> in engine/ to write one.</Notice>
-      </div>
-    );
-  }
+  if (!snapshot) return <NoSnapshot />;
+  const { config } = snapshot;
   return (
-    <div className="wrap flex flex-col gap-8 pb-24 pt-10">
-      <header className="flex flex-col gap-3">
-        <Eyebrow tone="ref">Quote</Eyebrow>
-        <h1 className="h2">What a job pays. What a dispute pays.</h1>
-        <p className="lede">
-          Fees lock when the job is created. This page runs the same integer arithmetic as the contract, so you can see the
-          numbers before anyone signs. Platform fee {pct(snapshot.config.platformFeeBps)} · arbitration{' '}
-          {pct(snapshot.config.arbitrationFeeBps)} with a floor of {amount(snapshot.config.arbitrationFeeFloor)} USDC ·
-          protocol cut {pct(snapshot.config.protocolCutBps)} of fees.
-        </p>
-      </header>
+    <>
+      <PageHero
+        kicker="Quote"
+        title="What a job pays."
+        accent="What a dispute pays."
+        meta={
+          <>
+            <Chip>platform fee {pct(config.platformFeeBps)}</Chip>
+            <Chip>
+              arbitration {pct(config.arbitrationFeeBps)}, floor {amount(config.arbitrationFeeFloor)} USDC
+            </Chip>
+            <Chip>protocol cut {pct(config.protocolCutBps)} of fees</Chip>
+          </>
+        }
+      >
+        Fees lock when the job is created. This page runs the same integer arithmetic as the contract, so you can see the
+        numbers before anyone signs.
+      </PageHero>
 
-      <QuoteCalculator
-        platformFeeBps={snapshot.config.platformFeeBps}
-        arbitrationFeeBps={snapshot.config.arbitrationFeeBps}
-        arbitrationFeeFloor={snapshot.config.arbitrationFeeFloor}
-        maxJobAmount={snapshot.config.maxJobAmount}
-      />
-    </div>
+      <Body>
+        <QuoteCalculator
+          platformFeeBps={config.platformFeeBps}
+          arbitrationFeeBps={config.arbitrationFeeBps}
+          arbitrationFeeFloor={config.arbitrationFeeFloor}
+          maxJobAmount={config.maxJobAmount}
+        />
+        <p className="text-center text-[14.5px] text-fg-3">
+          Happy with the numbers?{' '}
+          <Link href="/dashboard/new" className="link">
+            Open a job
+          </Link>{' '}
+          or{' '}
+          <Link href="/play" className="link">
+            try to push a ruling past the offers
+          </Link>
+          .
+        </p>
+      </Body>
+    </>
   );
 }

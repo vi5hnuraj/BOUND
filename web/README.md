@@ -24,7 +24,7 @@ No keys, no signing, no network calls at render time: the app reads `../engine/s
 | `/dashboard` | The Testnet accounts, their balances, jobs and recent activity. |
 | `/dashboard/new` | Job builder: canonical terms preview, terms hash, calls the engine `POST /api/jobs`. |
 | `/dashboard/jobs/[id]` | Job workspace: timeline, terms, delivered work, claim, answer, ruling, receipt. |
-| `/demo` | Demo theater: the 5 USDC dispute flow step by step, plus the two other flows. |
+| `/demo` | Demo theater: the 5 USDC dispute flow step by step, plus the other recorded jobs. |
 | `/play` | Sandbox: play a corrupt referee with the slider; the real clamp and settlement math run in the browser. |
 | `/explorer`, `/explorer/[id]` | All jobs, all on-chain steps with hashes, actor feed, balances. |
 | `/proof/[id]` | Shareable receipt for one job. |
@@ -36,7 +36,7 @@ No keys, no signing, no network calls at render time: the app reads `../engine/s
 ## Code map
 
 - `lib/store.ts` reads the engine store; `lib/view.ts` adds safe accessors; `lib/format.ts` unit formatting and explorer links; `lib/types.ts` shared shapes; `lib/rules.ts` browser copy of the band, fee and settlement arithmetic (no Node imports).
-- `components/`: `shell.tsx` (header/footer), `ui.tsx` (chips, hashes, stats), `job-workspace.tsx`, `receipt-card.tsx`, `clamp-playground.tsx`, `new-job-builder.tsx`, `quote-calculator.tsx`, `copy.tsx`.
+- `components/`: `site-header.tsx` and `shell.tsx` (header, footer), `ui.tsx` (heroes, headings, chips, hashes, stats), `records.tsx` (panels for recorded data), `tabs.tsx`, `reveal.tsx`, `icons.tsx`, `home/` (home page visuals), `job-workspace.tsx`, `receipt-card.tsx`, `clamp-playground.tsx`, `new-job-builder.tsx`, `quote-calculator.tsx`, `copy.tsx`.
 - `app/`: the routes above; every page is `force-dynamic` so a new snapshot shows up without a rebuild.
 - `e2e/smoke.mjs`: the browser test (`npm run e2e`).
 

@@ -12,7 +12,7 @@
     "e2e": "node e2e/smoke.mjs"
   },
   "dependencies": {
-    "next": "15.5.27",
+    "next": "15.5.31",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

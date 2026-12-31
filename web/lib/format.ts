@@ -4,8 +4,9 @@ export function txUrl(hash: string): string {
   return `${EXPLORER}/tx/${hash}`;
 }
 
+/// Contract ids start with C and live under their own explorer path.
 export function addressUrl(address: string): string {
-  return `${EXPLORER}/account/${address}`;
+  return `${EXPLORER}/${address.startsWith('C') ? 'contract' : 'account'}/${address}`;
 }
 
 export function shortHash(value: string, head = 6, tail = 4): string {
@@ -24,6 +25,16 @@ export function amount(units: string | bigint | undefined | null, decimals = 7, 
   const whole = abs / base;
   const frac = (abs % base).toString().padStart(decimals, '0').slice(0, places).padEnd(places, '0');
   return `${negative ? '-' : ''}${whole}.${frac}`;
+}
+
+/// Like amount, but keeps every significant decimal: 3.625 stays 3.625, 0.5 reads 0.50.
+export function exact(units: string | bigint | undefined | null): string {
+  return amount(units, 7, 7).replace(/(\.\d{2}\d*?)0+$/, '$1');
+}
+
+/// A recorded title for display in large type, where tight spacing breaks the -> ligature.
+export function heading(title: string): string {
+  return title.replaceAll('->', '→');
 }
 
 export function pct(bps: number | undefined | null): string {
