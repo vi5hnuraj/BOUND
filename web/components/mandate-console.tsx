@@ -211,7 +211,7 @@ export function MandateConsole({
   const [funded, setFunded] = useState<Funded | null>(null);
   const [agentAddr, setAgentAddr] = useState(defaultAgent);
   const [agentSecret, setAgentSecret] = useState('');
-  const [copied, setCopied] = useState<'owner' | 'key' | 'secret' | null>(null);
+  const [copied, setCopied] = useState<'owner' | 'key' | 'secret' | 'link' | null>(null);
   const [totalBudget, setTotalBudget] = useState('0.04');
   const [perJobCap, setPerJobCap] = useState('0.02');
   const [perDayCap, setPerDayCap] = useState('0.02');
@@ -324,7 +324,7 @@ export function MandateConsole({
     minutes >= 1 &&
     G_ADDRESS.test(allowedSeller.trim());
 
-  async function copy(value: string, which: 'owner' | 'key' | 'secret') {
+  async function copy(value: string, which: 'owner' | 'key' | 'secret' | 'link') {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(which);
@@ -893,8 +893,8 @@ export function MandateConsole({
             <div className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-3 text-[13px]">
               <p className="text-fg-2">Send this link to the owner. They open it and approve with their passkey:</p>
               <a className="link break-all font-mono text-[12px]" href={pairLink}>{pairLink}</a>
-              <button type="button" className="btn btn-sm self-start" onClick={() => void copy(pairLink, 'key')}>
-                {copied === 'key' ? 'Link copied' : 'Copy pair link'}
+              <button type="button" className="btn btn-sm self-start" onClick={() => void copy(pairLink, 'link')}>
+                {copied === 'link' ? 'Link copied' : 'Copy pair link'}
               </button>
             </div>
           ) : null}
