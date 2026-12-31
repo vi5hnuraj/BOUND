@@ -112,7 +112,7 @@ export default async function ReputationPage({ params }: { params: Promise<{ add
             <dt className="label self-center">average award</dt>
             <dd className="font-mono num">{avgAward !== null ? `${(avgAward / 100).toFixed(2)}%` : '—'}</dd>
             <dt className="label self-center">missed deadlines</dt>
-            <dd className="font-mono num">{buyerRefunds && asSeller.length ? asSeller.filter((job) => job.flow === 'refund').length : 0}</dd>
+            <dd className="font-mono num">{asSeller.filter((job) => job.flow === 'refund').length}</dd>
           </dl>
           <p className="text-[12.5px] text-fg-3">A seller that misses its deadline is refunded against, and its record shows it.</p>
         </div>
