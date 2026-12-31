@@ -124,7 +124,7 @@ export function JobWorkspace({ jobId }: { jobId: number }) {
 
           {job.claim ? (
             <div className="panel border-l-2 border-l-pip p-5">
-              <Eyebrow tone="pip">Buyer&apos;s claim · offered {pct(job.arbitration?.ruling.offers.lowBps ?? 3000)}</Eyebrow>
+              <Eyebrow tone="pip">Buyer&apos;s claim{job.arbitration ? ` · offered ${pct(job.arbitration.ruling.offers.lowBps)}` : null}</Eyebrow>
               <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{job.claim}</p>
               {job.disputeHash ? (
                 <div className="mt-3 flex items-center gap-2">
@@ -137,7 +137,7 @@ export function JobWorkspace({ jobId }: { jobId: number }) {
 
           {job.statement ? (
             <div className="panel border-l-2 border-l-bolt p-5">
-              <Eyebrow tone="bolt">Seller&apos;s answer · asked {pct(job.arbitration?.ruling.offers.highBps ?? 8000)}</Eyebrow>
+              <Eyebrow tone="bolt">Seller&apos;s answer{job.arbitration ? ` · asked ${pct(job.arbitration.ruling.offers.highBps)}` : null}</Eyebrow>
               <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{job.statement}</p>
               {job.responseHash ? (
                 <div className="mt-3 flex items-center gap-2">
