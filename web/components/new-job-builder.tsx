@@ -222,7 +222,9 @@ export function NewJobBuilder({
   /// A hosted engine caps jobs from the public below the contract limit. Asked
   /// when the form is first used, and again on the next field if it did not answer.
   async function readEngineLimits() {
-    if (limitsAsked.current) return;
+    // On a public site with no engine set, the default address is the visitor's
+    // own computer: do not call it before they press the button.
+    if (limitsAsked.current || (location.protocol === 'https:' && engineUrl.startsWith('http://127.0.0.1'))) return;
     limitsAsked.current = true;
     try {
       const response = await fetch(`${engineUrl}/health`);
