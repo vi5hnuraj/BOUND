@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { txUrl } from '@/lib/format';
 
@@ -114,6 +114,7 @@ export function NewJobBuilder({
   platformFeeBps: number;
 }) {
   const [title, setTitle] = useState('');
+  const nextKey = useRef(2);
   const [spec, setSpec] = useState('');
   const [amount, setAmount] = useState('1.00');
   const [rows, setRows] = useState<Row[]>([{ ...EMPTY_ROW }]);
@@ -252,7 +253,11 @@ export function NewJobBuilder({
             <button
               type="button"
               className="btn"
-              onClick={() => setRows((current) => [...current, { ...EMPTY_ROW, key: `c${current.length + 1}` }])}
+              onClick={() => {
+                const key = `c${nextKey.current}`;
+                nextKey.current += 1;
+                setRows((current) => [...current, { ...EMPTY_ROW, key }]);
+              }}
             >
               Add criterion
             </button>
