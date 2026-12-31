@@ -136,10 +136,9 @@ function fromUnits(units: string, decimals = 7): string {
   return frac ? `${whole}.${frac}` : whole.toString();
 }
 
-function usdc(units: string | undefined | null, places = 2): string {
-  if (!units) return '0.00';
-  const value = Number(units) / 10 ** 7;
-  return value.toFixed(places).replace(/\.?0+$/, '') || '0';
+/// Limits and balances are shown exactly: a 0.015 cap must not read 0.02.
+function usdc(units: string | undefined | null): string {
+  return units ? fromUnits(units) : '0';
 }
 
 function when(unixSeconds: number | undefined | null): string {
@@ -947,9 +946,9 @@ export function MandateConsole({
               </div>
               <dl className="flex flex-col divide-y divide-line">
                 {[
-                  ['Budget spent', `${usdc(mandate.spent, 4)} / ${usdc(mandate.totalBudget)} USDC`],
-                  ['Spent today', `${usdc(mandate.daySpent, 4)} / ${usdc(mandate.perDayCap)} USDC`],
-                  ['Remaining today', `${usdc(live?.remainingToday, 4)} USDC`],
+                  ['Budget spent', `${usdc(mandate.spent)} / ${usdc(mandate.totalBudget)} USDC`],
+                  ['Spent today', `${usdc(mandate.daySpent)} / ${usdc(mandate.perDayCap)} USDC`],
+                  ['Remaining today', `${usdc(live?.remainingToday)} USDC`],
                   ['Cap per job', `${usdc(mandate.perJobCap)} USDC`],
                   ['Expires', when(mandate.expiresAt)],
                   ['Principal', mandate.principal],
