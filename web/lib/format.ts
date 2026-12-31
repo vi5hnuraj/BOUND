@@ -4,8 +4,9 @@ export function txUrl(hash: string): string {
   return `${EXPLORER}/tx/${hash}`;
 }
 
+/// Contract ids start with C and live under their own explorer path.
 export function addressUrl(address: string): string {
-  return `${EXPLORER}/account/${address}`;
+  return `${EXPLORER}/${address.startsWith('C') ? 'contract' : 'account'}/${address}`;
 }
 
 export function shortHash(value: string, head = 6, tail = 4): string {
