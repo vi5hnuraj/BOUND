@@ -158,9 +158,33 @@ export type MandateRefusal = {
   sent: false;
 };
 
+/// One payment the agent key made through the mandate for an HTTP 402
+/// (x402-style) paid endpoint: price in base units, transaction and statuses.
+export type MandatePayment = {
+  resource: string;
+  description?: string;
+  price: string;
+  to?: string;
+  tx: string;
+  status: number;
+  replayStatus?: number;
+};
+
+/// The x402-style payment recorded for job 6's live run.
+export type MandateX402 = {
+  resource: string;
+  price: string;
+  payTx: string;
+  payLedger: number | null;
+  challenge: number;
+  paid: number;
+  replay: number;
+  paidTo: string;
+};
+
 /// The on-chain mandate one delegated agent key acts under: a budget, a
-/// per-job cap, an allowed seller and an expiry, enforced by the mandate
-/// contract rather than by the agent software.
+/// per-job cap, a daily cap, an allowed seller and an expiry, enforced by the
+/// mandate contract rather than by the agent software.
 export type MandateInfo = {
   contractId: string;
   version: string;
@@ -168,19 +192,34 @@ export type MandateInfo = {
   agent: string;
   allowedSeller: string | null;
   perJobCap: string;
+  perDayCap: string;
   totalBudget: string;
   spent: string;
+  daySpent: string;
+  dayStartedAt: number;
   unspentReturned: string;
   remaining: string;
+  remainingToday: string;
   createdAt: number;
   expiresAt: number;
   revoked: boolean;
   active: boolean;
+  closedAtExpiry?: boolean;
   token: string;
   escrow: string;
   jobId: number;
   refusals: MandateRefusal[];
-  txs: { set: string; revoke: string; create: string; accept: string; sweep: string | null };
+  payments?: MandatePayment[];
+  x402?: MandateX402;
+  txs: {
+    set: string;
+    revoke: string | null;
+    closeExpired?: string | null;
+    create: string;
+    accept: string;
+    pay?: string | null;
+    sweep: string | null;
+  };
   recordedAt: string;
 };
 

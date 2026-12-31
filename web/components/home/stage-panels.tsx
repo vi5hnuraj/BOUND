@@ -121,6 +121,9 @@ export function DisputePanel({ job }: { job: Receipt }) {
 /// Tab 2: the delegated agent key, its budget and the calls the contract refused.
 export function MandatePanel({ mandate, snapshot }: { mandate: MandateInfo; snapshot: Snapshot }) {
   const spent = Number(BigInt(mandate.spent)) / Number(BigInt(mandate.totalBudget));
+  const daySpent = Number(BigInt(mandate.daySpent ?? '0')) / Number(BigInt(mandate.perDayCap ?? mandate.perJobCap));
+  const payment = mandate.payments?.[0];
+  const closedLabel = mandate.closedAtExpiry ? 'closed at expiry' : mandate.revoked ? 'revoked by the principal' : mandate.active ? 'active' : 'closed';
   return (
     <Frame>
       <div className="flex min-w-0 flex-col gap-4">
@@ -128,7 +131,7 @@ export function MandatePanel({ mandate, snapshot }: { mandate: MandateInfo; snap
           <p className="text-[16px] font-medium">
             {actorLabel(snapshot, mandate.agent)} <span className="text-fg-3">· delegated agent key</span>
           </p>
-          <Chip>{mandate.revoked ? 'revoked by the principal' : mandate.active ? 'active' : 'closed'}</Chip>
+          <Chip>{closedLabel}</Chip>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Tile
@@ -140,11 +143,11 @@ export function MandatePanel({ mandate, snapshot }: { mandate: MandateInfo; snap
             tone="pip"
           />
           <Tile
-            label="Cap per job"
-            value={`${amount(mandate.perJobCap)} USDC`}
-            sub="checked before a job opens"
-            ring={Number(BigInt(mandate.perJobCap)) / Number(BigInt(mandate.totalBudget))}
-            ringLabel="cap"
+            label="Spent today"
+            value={`${amount(mandate.daySpent ?? '0')} / ${amount(mandate.perDayCap ?? mandate.perJobCap)}`}
+            sub="daily cap, resets every 24 hours"
+            ring={daySpent}
+            ringLabel="day"
             tone="ref"
           />
         </div>
@@ -152,12 +155,16 @@ export function MandatePanel({ mandate, snapshot }: { mandate: MandateInfo; snap
           {[
             ['Principal', <Hash key="p" value={mandate.principal} kind="address" />],
             ['Allowed seller', mandate.allowedSeller ? <Hash key="s" value={mandate.allowedSeller} kind="address" /> : 'any seller'],
+            ['Cap per job', `${amount(mandate.perJobCap)} USDC`],
             ['Expires', when(mandate.expiresAt)],
-            ['Returned on revoke', `${amount(mandate.unspentReturned)} USDC`],
+            [mandate.closedAtExpiry ? 'Returned at expiry' : 'Returned on revoke', `${amount(mandate.unspentReturned)} USDC`],
+            ...(payment
+              ? ([['Paid API call (x402)', `${amount(payment.price)} USDC · HTTP ${payment.status}${payment.replayStatus ? `, replay ${payment.replayStatus}` : ''}`]] as [string, ReactNode][])
+              : []),
           ].map(([label, value]) => (
             <div key={String(label)} className="flex flex-1 items-center justify-between gap-4 py-3">
               <dt className="text-fg-3">{label}</dt>
-              <dd className="num">{value}</dd>
+              <dd className="num text-right">{value}</dd>
             </div>
           ))}
         </dl>

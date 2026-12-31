@@ -32,6 +32,12 @@ const ENDPOINTS: Endpoint[] = [
   { method: 'POST', path: '/api/jobs/:id/respond', summary: 'Seller answers: { statement, askBps }. Pins the response hash on chain.' },
   { method: 'POST', path: '/api/jobs/:id/withdraw', summary: 'Pulls a credited balance: { who: "buyer" | "seller" }.' },
   { method: 'POST', path: '/api/rule/:id', summary: 'The referee runs the agreed checks on the case, clamps the band to the offers, verifies state on chain and relays the verdict.' },
+  { method: 'GET', path: '/api/mandate', summary: 'Live mandate of the agent key read from the mandate contract: budget, daily cap, per-job cap, allowed seller, expiry and remaining budget.' },
+  { method: 'POST', path: '/api/mandate', summary: 'Give an agent key a mandate: { agent, totalBudget, perJobCap, perDayCap, expiresInSeconds, allowedSeller }. Signed by the principal account; returns the set_mandate tx hash.' },
+  { method: 'POST', path: '/api/mandate/revoke', summary: 'Revoke an agent key\'s mandate in one call: { agent }. Unspent budget returns to the principal at once.' },
+  { method: 'POST', path: '/api/mandate/close', summary: 'Close an expired mandate: { agent? }. Anyone may call it; unspent budget returns to the principal.' },
+  { method: 'POST', path: '/api/mandate/pay', summary: 'The agent key pays the approved seller from the budget: { seller, amount, memo }. Same limits as a job; used for HTTP 402 calls.' },
+  { method: 'GET', path: '/paid/rule-analysis', summary: 'x402-style paid endpoint. Without X-PAYMENT it answers 402 with the price (0.01 USDC) and payTo; retry with base64 { tx } of a mandate pay_seller transaction for 200 and the rule analysis.' },
 ];
 
 const BASE = 'http://127.0.0.1:8787';

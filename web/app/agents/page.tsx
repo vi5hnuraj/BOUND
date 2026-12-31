@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { MandatePanel } from '@/components/home/stage-panels';
+import { MandateConsole } from '@/components/mandate-console';
 import { Body, Panel } from '@/components/records';
 import { Reveal } from '@/components/reveal';
 import { Chip, Hash, KeyTile, KeyValue, NoSnapshot, PageHero, PanelHead, roleTone, Rows, Section, SectionHead } from '@/components/ui';
@@ -9,6 +10,11 @@ import { amount, pct } from '@/lib/format';
 import { jobsFor, snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: 'Agents',
+  description: 'Give an agent key a mandate with a budget, a daily cap, an expiry and one allowed seller. The contract enforces the limits; revoke in one tap.',
+};
 
 const ROLE_ICON: Record<string, IconName> = {
   buyer: 'coins',
@@ -29,11 +35,25 @@ export default function AgentsPage() {
 
   return (
     <>
-      <PageHero kicker="Agents" title="A key for every job," accent="and a leash for the newest one.">
-        Agents do not need a front end. Each one is a Stellar account with its own key: the buyer agent opens and funds jobs,
-        the seller agent delivers and answers disputes, the referee rules, and the treasury and referee pull their fees. The
-        owner holds the contract&apos;s admin key.
+      <PageHero kicker="Agents · on-chain mandate" title="Your agents get keys." accent="You keep the account.">
+        Each agent signs with its own Stellar key, scoped by the mandate contract to a budget, a daily cap, a per-job cap, an
+        allowed seller and an expiry. The agent key holds no USDC. Everything it does settles as the principal, and you can
+        revoke the key in one tap. The referee rules and the treasury pulls its fees the same way.
       </PageHero>
+
+      <Body>
+        <Section className="flex flex-col gap-9">
+          <SectionHead title="Give an agent a key." accent="Keep the account.">
+            The agent makes its own key, you approve the limits in one on-chain call, and the mandate contract enforces them on
+            every job and every paid API call. Pick an agent key above, set its budget, and revoke it whenever you like.
+          </SectionHead>
+          <MandateConsole
+            engineUrl={process.env['NEXT_PUBLIC_ENGINE_URL'] ?? 'http://127.0.0.1:8787'}
+            defaultSeller={snapshot.roles.seller?.address ?? ''}
+            defaultAgent={mandate?.agent ?? ''}
+          />
+        </Section>
+      </Body>
 
       <Body>
         <div className="mesh sm:grid-cols-2 lg:grid-cols-3">
@@ -69,10 +89,11 @@ export default function AgentsPage() {
 
       {mandate ? (
         <Section className="flex flex-col gap-9">
-          <SectionHead title="A delegated key" accent="with on-chain limits.">
-            Scout holds no USDC. It can only open jobs through the mandate contract, and the contract itself checks the per-job
-            cap, the total budget, the allowed seller and the expiry before it calls the escrow. The principal can revoke at
-            any time, and the unspent budget comes straight back.
+          <SectionHead title="A delegated key" accent="with on-chain limits, as recorded.">
+            Scout holds no USDC. It can only open jobs or pay approved sellers through the mandate contract, and the contract
+            itself checks the per-job cap, the daily cap, the total budget, the allowed seller and the expiry before any money
+            moves. The recorded run below ended the way the contract says: the key worked inside the policy, a call over the
+            daily cap was refused, then the mandate expired and the unspent budget came back.
           </SectionHead>
           <Reveal className="stage">
             <div className="stage-in">
@@ -86,19 +107,23 @@ export default function AgentsPage() {
                 {(
                   [
                     ['Set the mandate', mandate.txs.set],
+                    ['Paid API call (x402)', mandate.txs.pay ?? null],
                     ['Create the job', mandate.txs.create],
                     ['Accept the delivery', mandate.txs.accept],
+                    ['Close at expiry', mandate.txs.closeExpired ?? null],
                     ['Revoke', mandate.txs.revoke],
-                  ] as const
-                ).map(([label, tx], index) => (
-                  <li key={label} className="flex items-center gap-4">
-                    <span className="node">{index + 1}</span>
-                    <span className="flex flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[15px]">
-                      {label}
-                      <Hash value={tx} kind="tx" head={8} tail={6} />
-                    </span>
-                  </li>
-                ))}
+                  ] as [string, string | null][]
+                )
+                  .filter((entry): entry is [string, string] => entry[1] !== null && entry[1] !== undefined)
+                  .map(([label, tx], index) => (
+                    <li key={label} className="flex items-center gap-4">
+                      <span className="node">{index + 1}</span>
+                      <span className="flex flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[15px]">
+                        {label}
+                        <Hash value={tx} kind="tx" head={8} tail={6} />
+                      </span>
+                    </li>
+                  ))}
               </ol>
             </Panel>
             <Panel>
@@ -119,7 +144,8 @@ export default function AgentsPage() {
               </Rows>
               <p className="mt-auto text-[14px] leading-relaxed text-fg-3">
                 Each refused call was simulated against the live contract: nothing was signed and no fee was paid. The
-                mandate&apos;s spent total did not move.
+                mandate&apos;s spent total did not move. The recorded run used mandate contract v2 (daily cap and direct
+                payments); the earlier job 5 ran on v1.
               </p>
             </Panel>
           </div>
