@@ -1,9 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { txUrl } from '@/lib/format';
+
+import { Icon } from './icons';
+import { ArrowUpRight, Chip, Hash, KeyValue, PanelHead, Rows } from './ui';
 
 type CheckKind = 'none' | 'contains' | 'jsonKeys' | 'count';
 
@@ -102,6 +105,23 @@ const EMPTY_ROW: Row = {
   max: '',
 };
 
+const FIELD = 'flex flex-col gap-2 text-[14px] text-fg-2';
+
+function Step({ n, title, children, action }: { n: number; title: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <section className="panel flex flex-col gap-5 p-[clamp(18px,2.2vw,28px)]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5">
+          <span className="keytile text-[15px] font-semibold num">{n}</span>
+          <h2 className="h3">{title}</h2>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function NewJobBuilder({
   engineUrl,
   buyer,
@@ -114,7 +134,6 @@ export function NewJobBuilder({
   platformFeeBps: number;
 }) {
   const [title, setTitle] = useState('');
-  const nextKey = useRef(2);
   const [spec, setSpec] = useState('');
   const [amount, setAmount] = useState('1.00');
   const [rows, setRows] = useState<Row[]>([{ ...EMPTY_ROW }]);
@@ -124,6 +143,9 @@ export function NewJobBuilder({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
+
+  // Row keys never repeat, even after a row in the middle is removed.
+  const nextKey = useRef(2);
 
   const criteria = useMemo(() => buildCriteria(rows), [rows]);
 
@@ -191,11 +213,10 @@ export function NewJobBuilder({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-      <div className="flex flex-col gap-6">
-        <section className="panel flex flex-col gap-4 p-5">
-          <p className="label">The job</p>
-          <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
+    <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <Step n={1} title="Write the terms">
+          <label className={FIELD}>
             Title
             <input
               className="input"
@@ -205,106 +226,102 @@ export function NewJobBuilder({
               maxLength={160}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
+          <label className={FIELD}>
             Deliverable specification
             <textarea
-              className="input min-h-24"
+              className="input min-h-28"
               value={spec}
               onChange={(event) => setSpec(event.target.value)}
               placeholder="Describe what the seller must deliver."
               maxLength={2000}
             />
           </label>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className={FIELD}>
               Amount (USDC)
-              <input
-                className="input font-mono"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                inputMode="decimal"
-                placeholder="1.00"
-              />
+              <input className="input num" value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="1.00" />
             </label>
-            <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
+            <label className={FIELD}>
               Delivery window (s)
               <input
-                className="input font-mono"
+                className="input num"
                 value={deliveryWindow}
                 onChange={(event) => setDeliveryWindow(event.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
+            <label className={FIELD}>
               Review window (s)
               <input
-                className="input font-mono"
+                className="input num"
                 value={reviewWindow}
                 onChange={(event) => setReviewWindow(event.target.value.replace(/[^0-9]/g, ''))}
                 inputMode="numeric"
               />
             </label>
           </div>
-        </section>
+        </Step>
 
-        <section className="panel flex flex-col gap-3 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="label">Acceptance criteria</p>
+        <Step
+          n={2}
+          title="Pick the checks"
+          action={
             <button
               type="button"
-              className="btn"
+              className="btn btn-sm"
               onClick={() => {
                 const key = `c${nextKey.current}`;
                 nextKey.current += 1;
                 setRows((current) => [...current, { ...EMPTY_ROW, key }]);
               }}
             >
+              <Icon name="plus" className="h-4 w-4" />
               Add criterion
             </button>
-          </div>
-          <p className="text-[12.5px] text-fg-3">
-            A criterion with a check is decided exactly on the delivered bytes. A criterion with no check splits its weight
-            at the midpoint, held inside the parties&apos; offers.
+          }
+        >
+          <p className="text-[14.5px] leading-relaxed text-fg-3">
+            A criterion with a check is decided exactly on the delivered bytes. A criterion with no check splits its weight at the
+            midpoint, held inside the parties&apos; offers.
           </p>
           {rows.map((row, index) => (
-            <div key={row.key} className="panel-sunk flex flex-col gap-3 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-fg-3">c{index + 1}</span>
+            <div key={row.key} className="flex flex-col gap-4 rounded-2xl border border-line bg-ink-2 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <Chip tone={criteria[index]?.check ? 'ref' : 'plain'}>
+                  c{index + 1} · {criteria[index]?.check ? 'decided by code' : 'midpoint'}
+                </Chip>
                 {rows.length > 1 ? (
                   <button
                     type="button"
-                    className="link text-[12px] text-fg-3"
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] text-fg-3 hover:text-fail"
                     onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
                   >
+                    <Icon name="x" className="h-3.5 w-3.5" />
                     Remove
                   </button>
                 ) : null}
               </div>
               <input
-                className="input"
+                className="input !bg-panel"
                 aria-label={`Criterion ${index + 1} text`}
                 value={row.text}
                 onChange={(event) => updateRow(index, { text: event.target.value })}
                 placeholder="What the criterion says"
               />
-              <div className="grid gap-2 sm:grid-cols-[1fr_140px]">
-                <label className="flex flex-col gap-1 text-[12px] text-fg-3">
+              <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+                <label className={FIELD}>
                   Check
-                  <select
-                    className="input"
-                    value={row.kind}
-                    onChange={(event) => updateRow(index, { kind: event.target.value as CheckKind })}
-                  >
+                  <select className="input !bg-panel" value={row.kind} onChange={(event) => updateRow(index, { kind: event.target.value as CheckKind })}>
                     <option value="none">No check (unchecked, midpoint)</option>
                     <option value="contains">Contains all strings</option>
                     <option value="jsonKeys">JSON has keys</option>
                     <option value="count">Word / line / item count</option>
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-[12px] text-fg-3">
+                <label className={FIELD}>
                   Weight
                   <input
-                    className="input font-mono"
+                    className="input !bg-panel num"
                     value={row.weight}
                     onChange={(event) => updateRow(index, { weight: event.target.value })}
                     inputMode="decimal"
@@ -312,10 +329,10 @@ export function NewJobBuilder({
                 </label>
               </div>
               {row.kind === 'contains' || row.kind === 'jsonKeys' ? (
-                <label className="flex flex-col gap-1 text-[12px] text-fg-3">
+                <label className={FIELD}>
                   {row.kind === 'contains' ? 'Strings (one per line)' : 'Keys (one per line)'}
                   <textarea
-                    className="input min-h-16 font-mono text-[12.5px]"
+                    className="input min-h-20 !bg-panel font-mono !text-[13px]"
                     value={row.values}
                     onChange={(event) => updateRow(index, { values: event.target.value })}
                     placeholder={row.kind === 'contains' ? 'Bonjour\nMerci' : 'title\nitems'}
@@ -323,32 +340,28 @@ export function NewJobBuilder({
                 </label>
               ) : null}
               {row.kind === 'count' ? (
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <label className="flex flex-col gap-1 text-[12px] text-fg-3">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className={FIELD}>
                     Unit
-                    <select
-                      className="input"
-                      value={row.unit}
-                      onChange={(event) => updateRow(index, { unit: event.target.value as Row['unit'] })}
-                    >
+                    <select className="input !bg-panel" value={row.unit} onChange={(event) => updateRow(index, { unit: event.target.value as Row['unit'] })}>
                       <option value="words">words</option>
                       <option value="lines">lines</option>
                       <option value="items">items</option>
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-[12px] text-fg-3">
+                  <label className={FIELD}>
                     Min
                     <input
-                      className="input font-mono"
+                      className="input !bg-panel num"
                       value={row.min}
                       onChange={(event) => updateRow(index, { min: event.target.value.replace(/[^0-9]/g, '') })}
                       inputMode="numeric"
                     />
                   </label>
-                  <label className="flex flex-col gap-1 text-[12px] text-fg-3">
+                  <label className={FIELD}>
                     Max
                     <input
-                      className="input font-mono"
+                      className="input !bg-panel num"
                       value={row.max}
                       onChange={(event) => updateRow(index, { max: event.target.value.replace(/[^0-9]/g, '') })}
                       inputMode="numeric"
@@ -359,80 +372,79 @@ export function NewJobBuilder({
             </div>
           ))}
           {existingUnchecked > 0 ? (
-            <p className="text-[12.5px] text-pip">
-              {existingUnchecked} criterion without a check: its weight splits at the midpoint if this job is disputed.
+            <p className="flex items-start gap-3 text-[14px] leading-relaxed text-pip">
+              <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-pip" aria-hidden />
+              {existingUnchecked === 1
+                ? '1 criterion has no check: its weight splits at the midpoint if this job is disputed.'
+                : `${existingUnchecked} criteria have no check: their weight splits at the midpoint if this job is disputed.`}
             </p>
           ) : null}
-        </section>
+        </Step>
       </div>
 
-      <div className="flex flex-col gap-6">
-        <section className="panel flex flex-col gap-3 p-5">
-          <p className="label">Parties and terms hash</p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[12.5px]">
-            <dt className="label self-center">buyer</dt>
-            <dd className="truncate font-mono text-fg-2" title={buyer}>
-              {buyer}
-            </dd>
-            <dt className="label self-center">seller</dt>
-            <dd className="truncate font-mono text-fg-2" title={seller}>
-              {seller}
-            </dd>
-            <dt className="label self-center">platform fee</dt>
-            <dd className="font-mono text-fg-2">{(platformFeeBps / 100).toFixed(2)}% · locked at creation</dd>
-          </dl>
-          <div>
-            <p className="label">termsHash (sha256 of the canonical terms)</p>
-            <p className="mt-1 break-all font-mono text-[12px] text-ref">{termsHash || '…'}</p>
-          </div>
-          <details className="panel-sunk p-3">
-            <summary className="label cursor-pointer">Canonical terms JSON</summary>
-            <pre className="code mt-2 max-h-56 overflow-auto text-[11.5px]">{canonicalize(terms)}</pre>
-          </details>
-        </section>
-
-        <section className="panel flex flex-col gap-3 p-5">
-          <p className="label">Open and fund it</p>
-          <p className="text-[13px] leading-relaxed text-fg-2">
-            The engine creates the job and funds it from the buyer account in two Stellar Testnet transactions. The engine
-            holds its testnet keys locally in <code className="font-mono text-[12px]">engine/.env</code>; this page never
-            sees them.
+      <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+        <Step n={3} title="Fund it">
+          <p className="text-[14.5px] leading-relaxed text-fg-2">
+            The engine creates the job and funds it from the buyer account in two Stellar Testnet transactions. It holds its
+            testnet keys locally in <code className="font-mono text-[13px]">engine/.env</code>; this page never sees them.
           </p>
-          <button type="button" className="btn btn-primary" disabled={!ready || busy} onClick={() => void submit()}>
+          <button type="button" className="btn btn-ref w-full" disabled={!ready || busy} onClick={() => void submit()}>
             {busy ? 'Sending…' : 'Create and fund job'}
           </button>
           {!ready ? (
-            <p className="text-[12px] text-fg-3">Fill in a title, a specification, a positive amount and every criterion text.</p>
+            <p className="text-[13.5px] leading-relaxed text-fg-3">Fill in a title, a specification, a positive amount and every criterion text.</p>
           ) : null}
           {error ? (
-            <div className="panel border-l-2 border-l-fail px-3 py-2 text-[13px] text-fg-2">
-              <p className="text-fail">{error}</p>
-            </div>
+            <p role="alert" className="rounded-2xl border border-fail-dim bg-ink-2 px-4 py-3.5 text-[14px] leading-relaxed text-fail">
+              {error}
+            </p>
           ) : null}
           {created ? (
-            <div className="panel-sunk flex flex-col gap-2 p-3 text-[13px]">
-              <p className="text-ref">
+            <div className="flex flex-col gap-3 rounded-2xl border border-ref-dim bg-ink-2 p-4 text-[14px]">
+              <p className="font-medium text-ref">
                 Job #{created.jobId} created · {created.state}
               </p>
-              <p className="break-all font-mono text-[11.5px] text-fg-3">termsHash {created.termsHash}</p>
-              <a className="link text-[12.5px]" href={txUrl(created.transactions.create)} target="_blank" rel="noreferrer">
-                create tx on the explorer ↗
+              <Hash value={created.termsHash} head={12} tail={6} />
+              <a className="link inline-flex items-center gap-1 self-start" href={txUrl(created.transactions.create)} target="_blank" rel="noreferrer">
+                Create transaction <ArrowUpRight />
               </a>
-              <a className="link text-[12.5px]" href={txUrl(created.transactions.fund)} target="_blank" rel="noreferrer">
-                fund tx on the explorer ↗
+              <a className="link inline-flex items-center gap-1 self-start" href={txUrl(created.transactions.fund)} target="_blank" rel="noreferrer">
+                Fund transaction <ArrowUpRight />
               </a>
-              <Link href="/explorer" className="btn mt-1 w-fit">
-                Open the explorer
-              </Link>
-              <p className="text-[12px] text-fg-3">
-                The dashboard reads the engine snapshot. Re-run <code className="font-mono">npm run demo</code> or the
+              <p className="leading-relaxed text-fg-3">
+                The dashboard reads the engine snapshot. Re-run <code className="font-mono text-[13px]">npm run demo</code> or the
                 engine CLI to refresh the snapshot with the new job, then deliver against it with the engine API.
               </p>
+              <Link href="/explorer" className="btn btn-sm self-start">
+                Open the explorer
+              </Link>
             </div>
           ) : null}
-          <p className="text-[12px] text-fg-3">
-            Engine endpoint: <code className="font-mono">{engineUrl}/api/jobs</code>
+          <p className="break-words text-[13.5px] text-fg-3">
+            Engine endpoint <code className="font-mono text-[12.5px] text-fg-2">{engineUrl}/api/jobs</code>
           </p>
+        </Step>
+
+        <section className="panel flex flex-col gap-5 p-[clamp(18px,2.2vw,28px)]">
+          <PanelHead icon="hash" title="Terms hash, live" />
+          <p className="break-all rounded-2xl border border-ref-dim bg-ink-2 px-4 py-3.5 font-mono text-[13px] leading-relaxed text-ref">{termsHash || '…'}</p>
+          <p className="text-[13.5px] leading-relaxed text-fg-3">SHA-256 of the canonical terms. It changes with every edit, and both sides sign up to it.</p>
+          <Rows className="border-t border-line">
+            <KeyValue label="Buyer">
+              <Hash value={buyer} kind="address" />
+            </KeyValue>
+            <KeyValue label="Seller">
+              <Hash value={seller} kind="address" />
+            </KeyValue>
+            <KeyValue label="Platform fee">{(platformFeeBps / 100).toFixed(2)}%, locked at creation</KeyValue>
+          </Rows>
+          <details className="group rounded-2xl border border-line bg-ink-2">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[14px] text-fg-2 [&::-webkit-details-marker]:hidden">
+              Canonical terms JSON
+              <Icon name="chevron" className="h-4 w-4 text-fg-3 transition-transform group-open:rotate-180" />
+            </summary>
+            <pre className="code max-h-56 overflow-auto !whitespace-pre-wrap !break-all !rounded-t-none !border-x-0 !border-b-0">{canonicalize(terms)}</pre>
+          </details>
         </section>
       </div>
     </div>
