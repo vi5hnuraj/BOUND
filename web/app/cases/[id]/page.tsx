@@ -1,10 +1,16 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
+import { BandVisual } from '@/components/home/visuals';
+import { Icon } from '@/components/icons';
 import { ReceiptCard } from '@/components/receipt-card';
-import { Chip, Eyebrow, Hash, KeyValue, Notice } from '@/components/ui';
-import { amount, prettyJson } from '@/lib/format';
+import { Body, Panel } from '@/components/records';
+import { SegTabs, type TabItem } from '@/components/tabs';
+import { Bubble, Chip, Hash, KeyValue, Notice, PageHero, PanelHead, Ring, Rows, Section, SectionHead } from '@/components/ui';
+import { heading, prettyJson } from '@/lib/format';
 import { getCase, getJob } from '@/lib/store';
+import type { EvidenceBundle } from '@/lib/types';
+import { actorLabel } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +19,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: `Case #${id}` };
 }
 
+const artifactList = (artifacts: EvidenceBundle['artifacts']) =>
+  artifacts.length === 0 ? 'none declared' : artifacts.map((a) => `${a.label}${a.contentHash ? ' (hashed)' : ''}`).join(', ');
+
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const jobId = Number(id);
@@ -20,194 +29,191 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const evidenceCase = data ? getCase(jobId) : null;
   if (!data || !evidenceCase) {
     return (
-      <div className="wrap py-16">
-        <Notice tone="pip">No dispute case on record for job #{id}.</Notice>
-        <Link href="/cases" className="btn mt-4">
-          All cases
-        </Link>
-      </div>
+      <PageHero
+        kicker="Case file"
+        title="No dispute case"
+        accent={`for job #${id}.`}
+        actions={
+          <Link href="/cases" className="btn btn-ref">
+            All cases
+          </Link>
+        }
+      >
+        Only disputed jobs leave a case file. This one has none on record.
+      </PageHero>
     );
   }
-  const { receipt: job } = data;
+  const { receipt: job, snapshot } = data;
   const arbitration = job.arbitration;
   const { terms, bundle, response } = evidenceCase;
 
+  const files: TabItem[] = [
+    { id: 'terms', label: 'Terms', icon: 'file', panel: <pre className="code h-[420px] overflow-auto !rounded-none !border-0">{prettyJson(terms)}</pre> },
+    { id: 'evidence', label: "Buyer's bundle", icon: 'quote', panel: <pre className="code h-[420px] overflow-auto !rounded-none !border-0">{prettyJson(bundle)}</pre> },
+  ];
+  if (response) {
+    files.push({ id: 'answer', label: "Seller's answer", icon: 'truck', panel: <pre className="code h-[420px] overflow-auto !rounded-none !border-0">{prettyJson(response)}</pre> });
+  }
+
   return (
-    <div className="wrap flex flex-col gap-10 py-10">
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Eyebrow tone="ref">Case file · job {job.jobId}</Eyebrow>
-          <Chip>{job.flow}</Chip>
-          <Chip tone="pip">buyer offer {arbitration ? `${arbitration.ruling.offers.lowBps} bps` : '—'}</Chip>
-          <Chip tone="bolt">seller ask {arbitration ? `${arbitration.ruling.offers.highBps} bps` : '—'}</Chip>
-        </div>
-        <h1 className="display text-[clamp(30px,4.4vw,56px)]">{terms.title}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/explorer/${job.jobId}`} className="btn">
-            Job workspace
-          </Link>
-          <Link href={`/proof/${job.jobId}`} className="btn btn-ref">
-            Shareable receipt
-          </Link>
-        </div>
-      </header>
-
-      <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="panel p-5">
-          <Eyebrow>Terms (canonical JSON)</Eyebrow>
-          <div className="mt-3 flex items-center gap-2">
-            <span className="label">termsHash</span>
-            <Hash value={job.termsHash} head={12} tail={6} />
-            {bundle.termsHash === job.termsHash ? <Chip tone="ref">matches bundle pin</Chip> : <Chip tone="fail">bundle names another hash</Chip>}
-          </div>
-          <pre className="code mt-3 max-h-[360px] overflow-auto text-[11.5px]">{prettyJson(terms)}</pre>
-        </div>
-        <div className="panel p-5">
-          <Eyebrow>Buyer&apos;s evidence bundle</Eyebrow>
-          <div className="mt-3 flex items-center gap-2">
-            <span className="label">disputeHash</span>
-            <Hash value={job.disputeHash ?? bundle.termsHash} head={12} tail={6} />
-          </div>
-          <p className="mt-3 text-[14px] leading-relaxed text-fg-2">
-            <span className="label mr-2">claim</span>
-            {bundle.claim}
-          </p>
-          <dl className="mt-3 flex flex-col gap-2">
-            <KeyValue label="submitted">{bundle.submittedAt}</KeyValue>
-            <KeyValue label="deliverable hash">
-              <Hash value={bundle.deliverableHash} head={12} tail={6} />
-            </KeyValue>
-            <KeyValue label="artifacts">
-              {bundle.artifacts.length === 0
-                ? 'none declared'
-                : bundle.artifacts.map((a) => `${a.label}${a.contentHash ? ' (hashed)' : ''}`).join(', ')}
-            </KeyValue>
-          </dl>
-          {bundle.deliverable.content ? (
-            <pre className="code mt-3 max-h-[220px] overflow-auto text-[11.5px]">{bundle.deliverable.content}</pre>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="panel p-5">
-          <Eyebrow tone="bolt">Seller&apos;s answer</Eyebrow>
-          {response ? (
-            <>
-              <div className="mt-3 flex items-center gap-2">
-                <span className="label">responseHash</span>
-                <Hash value={job.responseHash ?? ''} head={12} tail={6} />
+    <>
+      <PageHero
+        kicker={`Case file · job ${job.jobId}`}
+        title={heading(terms.title)}
+        actions={
+          <>
+            <Link href={`/proof/${job.jobId}`} className="btn btn-ref">
+              Shareable receipt
+            </Link>
+            <Link href={`/explorer/${job.jobId}`} className="btn">
+              Job workspace
+            </Link>
+          </>
+        }
+        aside={
+          arbitration ? (
+            <div className="stage">
+              <div className="stage-in flex flex-col items-center gap-6 p-[clamp(20px,2.4vw,32px)]">
+                <Ring value={arbitration.ruling.sellerAwardBps / 10_000} size={168}>
+                  <span className="grad text-[38px] font-semibold tracking-[-0.04em]">{arbitration.ruling.sellerAwardBps / 100}%</span>
+                </Ring>
+                <div className="grid w-full grid-cols-2 gap-3 text-center">
+                  <div className="rounded-2xl border border-pip-dim bg-panel px-3 py-3.5">
+                    <p className="text-[13px] text-fg-3">{actorLabel(snapshot, job.buyer)} offered</p>
+                    <p className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] text-pip num">{arbitration.ruling.offers.lowBps} bps</p>
+                  </div>
+                  <div className="rounded-2xl border border-bolt-dim bg-panel px-3 py-3.5">
+                    <p className="text-[13px] text-fg-3">{actorLabel(snapshot, job.seller)} asked</p>
+                    <p className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em] text-bolt num">{arbitration.ruling.offers.highBps} bps</p>
+                  </div>
+                </div>
               </div>
-              <p className="mt-3 text-[14px] leading-relaxed text-fg-2">
-                <span className="label mr-2">statement</span>
-                {response.statement}
-              </p>
-              <dl className="mt-3 flex flex-col gap-2">
-                <KeyValue label="submitted">{response.submittedAt}</KeyValue>
-                <KeyValue label="answers dispute">
-                  <Hash value={response.disputeHash} head={12} tail={6} />
-                </KeyValue>
-                <KeyValue label="artifacts">
-                  {response.artifacts.length === 0
-                    ? 'none declared'
-                    : response.artifacts.map((a) => `${a.label}${a.contentHash ? ' (hashed)' : ''}`).join(', ')}
-                </KeyValue>
-              </dl>
-            </>
-          ) : (
-            <p className="mt-3 text-[14px] text-fg-2">The seller did not respond; the response window ran out before the ruling.</p>
-          )}
+            </div>
+          ) : undefined
+        }
+      >
+        The claim, the answer and the checks behind this ruling. Every file here hashes to a pin the contract holds.
+      </PageHero>
+
+      <Body>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel>
+            <PanelHead icon="quote" tone="pip" title="The buyer's claim">
+              <Chip tone="pip">{actorLabel(snapshot, job.buyer)}</Chip>
+            </PanelHead>
+            <Bubble tone="pip">{bundle.claim}</Bubble>
+            <Rows className="mt-auto">
+              <KeyValue label="Dispute hash">
+                <Hash value={job.disputeHash ?? ''} head={12} tail={6} />
+              </KeyValue>
+              <KeyValue label="Deliverable hash">
+                <Hash value={bundle.deliverableHash} head={12} tail={6} />
+              </KeyValue>
+              <KeyValue label="Artifacts">{artifactList(bundle.artifacts)}</KeyValue>
+              <KeyValue label="Submitted">{bundle.submittedAt}</KeyValue>
+            </Rows>
+          </Panel>
+          <Panel>
+            <PanelHead icon="quote" tone="bolt" title="The seller's answer">
+              <Chip tone="bolt">{actorLabel(snapshot, job.seller)}</Chip>
+            </PanelHead>
+            {response ? (
+              <>
+                <Bubble tone="bolt">{response.statement}</Bubble>
+                <Rows className="mt-auto">
+                  <KeyValue label="Response hash">
+                    <Hash value={job.responseHash ?? ''} head={12} tail={6} />
+                  </KeyValue>
+                  <KeyValue label="Answers dispute">
+                    <Hash value={response.disputeHash} head={12} tail={6} />
+                  </KeyValue>
+                  <KeyValue label="Artifacts">{artifactList(response.artifacts)}</KeyValue>
+                  <KeyValue label="Submitted">{response.submittedAt}</KeyValue>
+                </Rows>
+              </>
+            ) : (
+              <p className="text-[15px] text-fg-2">The seller did not respond; the response window ran out before the ruling.</p>
+            )}
+          </Panel>
         </div>
-        <div className="panel p-5">
-          <Eyebrow tone="ref">Rule analysis</Eyebrow>
+
+        <Panel>
+          <PanelHead icon="scale" label="Rule analysis" title="How the checks became a ruling" />
           {arbitration ? (
-            <>
-              <div className="mt-3 flex flex-col gap-2">
+            <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[1.1fr_1fr]">
+              <ul className="flex flex-col divide-y divide-line">
                 {arbitration.signals.criteria.map((c) => (
-                  <div key={c.id} className="panel-sunk px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] text-fg-3">{c.id}</span>
-                      <span className="flex-1 text-[13.5px] text-fg-2">{c.text}</span>
+                  <li key={c.id} className="flex items-start gap-4 py-4 first:pt-0">
+                    <span className={`node mt-0.5 ${c.passed ? 'node-ref' : ''}`}>
+                      {c.passed ? <Icon name="check" className="h-3 w-3" /> : <span className={`h-[2px] w-2.5 rounded ${c.kind === 'check' ? 'bg-pip' : 'bg-fg-3'}`} />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px]">{c.text}</p>
+                      <p className="mt-1 text-[13.5px] text-fg-3">{c.evidence}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
                       <Chip tone={c.kind === 'check' ? 'ref' : 'plain'}>{c.check ?? c.kind}</Chip>
-                      <span className="font-mono text-[12px] text-fg-3">w {c.weight}</span>
-                      <span className={`font-mono text-[12px] ${c.passed ? 'text-ref' : 'text-pip'}`}>
-                        {c.kind === 'check' ? (c.passed ? 'met' : c.credit?.toFixed(2)) : 'open'}
+                      <span className="text-[13px] text-fg-3 num">
+                        <span className={c.passed ? 'text-ref' : 'text-pip'}>{c.kind === 'check' ? (c.passed ? 'met' : c.credit?.toFixed(2)) : 'open'}</span> · weight{' '}
+                        {c.weight}
                       </span>
                     </div>
-                    <p className="mt-1 text-[12.5px] text-fg-3">{c.evidence}</p>
-                  </div>
+                  </li>
                 ))}
+              </ul>
+              <div className="flex min-w-0 flex-col gap-6">
+                <BandVisual job={job} />
+                <Rows>
+                  <KeyValue label="Band">
+                    {arbitration.band.lowBps}–{arbitration.band.highBps} bps, centre{' '}
+                    {arbitration.band.center ?? Math.round((arbitration.band.lowBps + arbitration.band.highBps) / 2)}
+                  </KeyValue>
+                  <KeyValue label="Bounded band">
+                    {arbitration.boundedBand.lowBps}–{arbitration.boundedBand.highBps} bps · ruling {arbitration.ruling.sellerAwardBps} bps
+                    {arbitration.clamped ? ' (clamped)' : ''}
+                  </KeyValue>
+                  <KeyValue label="Verdict digest">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <Hash value={arbitration.digest} head={12} tail={6} />
+                      <span className={`text-[13.5px] ${arbitration.certified ? 'text-ref' : 'text-fail'}`}>
+                        {arbitration.certified ? 'matches the contract' : 'does not match the contract'}
+                      </span>
+                    </span>
+                  </KeyValue>
+                </Rows>
               </div>
-              <dl className="mt-4 flex flex-col gap-2">
-                <KeyValue label="band">
-                  {arbitration.band.lowBps}–{arbitration.band.highBps} bps (centre {arbitration.band.center ?? Math.round((arbitration.band.lowBps + arbitration.band.highBps) / 2)})
-                </KeyValue>
-                <KeyValue label="offers">
-                  {arbitration.ruling.offers.lowBps}–{arbitration.ruling.offers.highBps} bps
-                </KeyValue>
-                <KeyValue label="bounded band">
-                  {arbitration.boundedBand.lowBps}–{arbitration.boundedBand.highBps} bps · ruling {arbitration.ruling.sellerAwardBps} bps
-                  {arbitration.clamped ? ' (clamped)' : ''}
-                </KeyValue>
-                <KeyValue label="digest">
-                  <Hash value={arbitration.digest} kind="plain" head={12} tail={6} />{' '}
-                  <span className={arbitration.certified ? 'text-ref' : 'text-fail'}>
-                    {arbitration.certified ? '== contract verdict_digest' : '!= contract verdict_digest'}
-                  </span>
-                </KeyValue>
-              </dl>
-              <p className="mt-3 text-[13.5px] leading-relaxed text-fg-2">{arbitration.ruling.rationale}</p>
-              {arbitration.flags.length > 0 ? (
-                <div className="mt-3">
-                  <Notice tone="pip">
-                    <ul className="flex list-disc flex-col gap-1 pl-4">
-                      {arbitration.flags.map((flag) => (
-                        <li key={flag}>{flag}</li>
-                      ))}
-                    </ul>
-                  </Notice>
-                </div>
-              ) : null}
-            </>
+              <p className="border-t border-line pt-6 text-[15.5px] leading-relaxed text-fg-2 lg:col-span-2">{arbitration.ruling.rationale}</p>
+            </div>
           ) : (
-            <p className="mt-3 text-[14px] text-fg-2">No ruling on record for this job.</p>
+            <p className="text-[15px] text-fg-2">No ruling on record for this job.</p>
           )}
-        </div>
-      </section>
+        </Panel>
+        {arbitration && arbitration.flags.length > 0 ? (
+          <Notice tone="pip">
+            <ul className="flex flex-col gap-1">
+              {arbitration.flags.map((flag) => (
+                <li key={flag}>{flag}</li>
+              ))}
+            </ul>
+          </Notice>
+        ) : null}
+      </Body>
 
       {arbitration ? (
-        <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-          <div className="flex flex-col gap-4">
-            <Eyebrow>The money</Eyebrow>
-            <ReceiptCard job={job} />
-          </div>
-          <div className="panel p-5">
-            <Eyebrow>Settlement preview, as the contract computes it</Eyebrow>
-            <dl className="mt-3 flex flex-col gap-2">
-              <KeyValue label="escrowed">{amount(arbitration.money.amount)} USDC</KeyValue>
-              <KeyValue label="dispute bond">{amount(arbitration.money.bond)} USDC</KeyValue>
-              <KeyValue label="arbitration fee">
-                {amount(arbitration.money.arbitrationFee)} USDC ({arbitration.money.arbitrationFeeBps} bps, floor applied)
-              </KeyValue>
-              <KeyValue label="to seller">{amount(arbitration.money.sellerAmount)} USDC</KeyValue>
-              <KeyValue label="to buyer">{amount(arbitration.money.buyerAmount)} USDC</KeyValue>
-              <KeyValue label="bond to seller">{amount(arbitration.money.bondToSeller)} USDC</KeyValue>
-              <KeyValue label="notes">
-                <ul className="flex list-disc flex-col gap-1 pl-4">
-                  {arbitration.notes.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
-              </KeyValue>
-            </dl>
-          </div>
-        </section>
+        <Section className="flex flex-col gap-9">
+          <SectionHead title="The money," accent="as the contract paid it." />
+          <ReceiptCard job={job} />
+        </Section>
       ) : null}
 
-      <details className="panel p-5">
-        <summary className="label cursor-pointer">Raw case JSON</summary>
-        <pre className="code mt-3 max-h-[420px] overflow-auto text-[11.5px]">{prettyJson(evidenceCase)}</pre>
-      </details>
-    </div>
+      <Section className="flex flex-col gap-9">
+        <SectionHead title="The files" accent="behind the hashes.">
+          Hash any of these as canonical JSON with SHA-256 and you get the pin on chain. The terms hash is{' '}
+          <Hash value={job.termsHash} head={12} tail={6} />
+          {bundle.termsHash === job.termsHash ? ', and the evidence bundle names the same one.' : '. The evidence bundle names a different one.'}
+        </SectionHead>
+        <SegTabs items={files} label="Case files" align="start" framed />
+      </Section>
+    </>
   );
 }
