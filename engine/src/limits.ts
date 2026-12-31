@@ -62,6 +62,13 @@ export class AmountLimiter {
     return { ok: true };
   }
 
+  /// Gives back a charge whose payment was refused, so it does not use up the window.
+  release(key: string, amount: bigint): void {
+    const list = this.hits.get(key) ?? [];
+    const index = list.findLastIndex((entry) => entry.amount === amount);
+    if (index >= 0) list.splice(index, 1);
+  }
+
   private forget(cutoff: number): void {
     if (this.hits.size <= 1024) return;
     for (const [key, list] of this.hits) {
@@ -72,6 +79,8 @@ export class AmountLimiter {
 
 /// The client address of a request. Behind a reverse proxy set TRUST_PROXY=1
 /// so the first X-Forwarded-For address is used; otherwise the socket address.
+/// Some proxies keep what the client sent there, so a visitor can fake it: any
+/// route that spends USDC also needs a total that is not per address.
 export function clientIp(
   request: {
     socket?: { remoteAddress?: string | undefined };

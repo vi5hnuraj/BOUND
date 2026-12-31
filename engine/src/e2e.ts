@@ -369,6 +369,11 @@ async function main(): Promise<void> {
         assert.equal(amount.take('ip', 4n, 20).ok, true);
         assert.equal(amount.take('other', 10n, 20).ok, true);
         assert.equal(amount.take('ip', 1n, 1001).ok, true);
+        const total = new AmountLimiter(5n, 1000);
+        assert.equal(total.take('all', 5n, 0).ok, true);
+        assert.equal(total.take('all', 5n, 1).ok, false);
+        total.release('all', 5n);
+        assert.equal(total.take('all', 5n, 2).ok, true);
       });
 
       await step('hosted mode: buyer-key routes need the admin token, public jobs are capped', async () => {
@@ -380,12 +385,25 @@ async function main(): Promise<void> {
           PUBLIC_JOB_DAILY_USDC: '0.10',
           PUBLIC_JOB_IP_MAX: '2',
           FAUCET_IP_MAX_USDC: '0.05',
+          FAUCET_DAILY_USDC: '0',
+          TRUST_PROXY: '1',
         });
         try {
           const h = makeClient(hosted.base);
           const health = await h('GET', '/health');
           assert.equal(health.body['hosted'], true);
           assert.equal((health.body['limits'] as Record<string, unknown>)['publicJobMaxUsdc'], '0.05');
+
+          // The faucet total holds for a visitor who sends a new address each time.
+          for (const address of ['198.51.100.1', '198.51.100.2']) {
+            const grant = await fetch(`${hosted.base}/api/faucet`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-forwarded-for': address },
+              body: JSON.stringify({ account: `G${'A'.repeat(55)}` }),
+            });
+            assert.equal(grant.status, 429);
+            assert.match(String(((await grant.json()) as { message?: string }).message), /total for the day/);
+          }
 
           const capped = await h('POST', '/api/jobs', { title: 'Public test job', deliverableSpec: 'A one-line answer.', amount: '0.50' });
           assert.equal(capped.status, 400);

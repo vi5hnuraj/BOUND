@@ -61,6 +61,8 @@ function deliverablePath(jobId: number): string {
   return path.join(dir, `job-${jobId}.txt`);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export function startServer(escrow: Escrow, cfg: Config, options: { port?: number } = {}): Server {
   const stats = { rulings: 0, jobsCreated: 0, paidCalls: 0 };
 
@@ -69,11 +71,12 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
   const windowMs = cfg.windowSeconds * 1000;
   const faucetIpAmount = new AmountLimiter(cfg.faucetIpMax, windowMs);
   const faucetIpCount = new RateLimiter(cfg.faucetIpMaxRequests, windowMs);
+  const faucetSpend = new AmountLimiter(cfg.faucetDailyMax, DAY_MS);
   const friendbotIp = new RateLimiter(5, windowMs);
   const relayIp = new RateLimiter(cfg.relayIpMax, windowMs);
   const pairIp = new RateLimiter(cfg.pairIpMax, windowMs);
   const publicJobIp = new RateLimiter(cfg.publicJobIpMax, windowMs);
-  const publicJobSpend = new AmountLimiter(cfg.publicJobDailyMax, 24 * 60 * 60 * 1000);
+  const publicJobSpend = new AmountLimiter(cfg.publicJobDailyMax, DAY_MS);
   const hosted = cfg.adminToken !== null;
 
   // The mandate contract is optional at the server level: without its env vars
@@ -132,14 +135,14 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       send(response, 401, { error: 'unauthorized', message: 'this route signs a Testnet transaction with the engine key; send the x-engine-token header' }, origin);
       return true;
     };
-    const refuseLimit = (result: Extract<TakeResult, { ok: false }>): void => {
+    const refuseLimit = (result: Extract<TakeResult, { ok: false }>, reason = 'too many requests from this address'): void => {
       response.writeHead(429, {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': 'no-store',
         'retry-after': String(result.retryAfterSeconds),
         ...(origin ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}),
       });
-      response.end(JSON.stringify({ error: 'rate_limited', message: `too many requests from this address; try again in ${result.retryAfterSeconds} s` }));
+      response.end(JSON.stringify({ error: 'rate_limited', message: `${reason}; try again in ${result.retryAfterSeconds} s` }));
     };
     if (request.method === 'OPTIONS') {
       response.writeHead(204, {
@@ -170,6 +173,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
             limits: {
               faucetIpMaxUsdc: formatUnits(cfg.faucetIpMax, cfg.usdcDecimals),
               faucetIpMaxRequests: cfg.faucetIpMaxRequests,
+              faucetDailyMaxUsdc: formatUnits(cfg.faucetDailyMax, cfg.usdcDecimals),
               publicJobMaxUsdc: formatUnits(cfg.publicJobMax, cfg.usdcDecimals),
               publicJobIpMax: cfg.publicJobIpMax,
               publicJobDailyMaxUsdc: formatUnits(cfg.publicJobDailyMax, cfg.usdcDecimals),
@@ -247,12 +251,18 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
           refuseLimit(amountCheck);
           return;
         }
+        const totalCheck = faucetSpend.take('all', amount);
+        if (!totalCheck.ok) {
+          refuseLimit(totalCheck, 'the faucet has given out its total for the day');
+          return;
+        }
         let sent: { hash: string; ledger: number | null };
         try {
           sent = await escrow.transferUsdc(cfg.buyer, account, amount);
         } catch (error) {
           const text = error instanceof Error ? error.message : String(error);
           if (/#13\b/.test(text) || /trustline/i.test(text)) {
+            faucetSpend.release('all', amount);
             throw new Error(isContract ? 'the smart account cannot receive Testnet USDC right now' : 'the account needs a USDC trustline before it can receive Testnet USDC');
           }
           throw error;
@@ -745,7 +755,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
           }
           const spendCheck = publicJobSpend.take('public', amount);
           if (!spendCheck.ok) {
-            refuseLimit(spendCheck);
+            refuseLimit(spendCheck, 'public jobs have used their total for the day');
             return;
           }
         }

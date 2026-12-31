@@ -30,6 +30,7 @@ export interface Config {
   windowSeconds: number;
   faucetIpMax: bigint;
   faucetIpMaxRequests: number;
+  faucetDailyMax: bigint;
   relayIpMax: number;
   pairIpMax: number;
   publicJobMax: bigint;
@@ -145,6 +146,7 @@ export function loadConfig(): Config {
     windowSeconds: optionalNumber('LIMIT_WINDOW_SECONDS', 3600, 10, 7 * 24 * 3600),
     faucetIpMax: amountFromEnv('FAUCET_IP_MAX_USDC', '0.10'),
     faucetIpMaxRequests: optionalNumber('FAUCET_IP_MAX_REQUESTS', 3, 1, 1000),
+    faucetDailyMax: amountFromEnv('FAUCET_DAILY_USDC', '0.50'),
     relayIpMax: optionalNumber('RELAY_IP_MAX', 10, 1, 1000),
     pairIpMax: optionalNumber('PAIR_IP_MAX', 10, 1, 1000),
     publicJobMax: amountFromEnv('PUBLIC_JOB_MAX_USDC', '0.05'),
