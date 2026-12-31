@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { engineError } from '@/lib/engine';
 import { txUrl } from '@/lib/format';
 
 import { Icon } from './icons';
@@ -199,7 +200,7 @@ export function NewJobBuilder({
       });
       const body = (await response.json().catch(() => ({}))) as Partial<Created> & { message?: string; error?: string };
       if (!response.ok) {
-        setError(body.message ?? body.error ?? `The engine answered ${response.status}.`);
+        setError(engineError(engineUrl, response.status, body));
       } else {
         setCreated(body as Created);
       }

@@ -35,7 +35,7 @@ No keys, no signing, no network calls at render time: the app reads `../engine/s
 
 ## Code map
 
-- `lib/store.ts` reads the engine store; `lib/view.ts` adds safe accessors; `lib/format.ts` unit formatting and explorer links; `lib/types.ts` shared shapes; `lib/rules.ts` browser copy of the band, fee and settlement arithmetic (no Node imports); `lib/mandate-bindings.ts` browser copy of the generated mandate client; `lib/passkey.ts` Passkey Kit client wrapper and engine relayer call.
+- `lib/store.ts` reads the engine store; `lib/view.ts` adds safe accessors; `lib/format.ts` unit formatting and explorer links; `lib/types.ts` shared shapes; `lib/engine.ts` turns a failed engine answer into a readable message; `lib/rules.ts` browser copy of the band, fee and settlement arithmetic (no Node imports); `lib/mandate-bindings.ts` browser copy of the generated mandate client; `lib/passkey.ts` Passkey Kit client wrapper and engine relayer call.
 - `components/`: `site-header.tsx` and `shell.tsx` (header, footer), `ui.tsx` (heroes, headings, chips, hashes, stats), `records.tsx` (panels for recorded data), `tabs.tsx`, `reveal.tsx`, `icons.tsx`, `home/` (home page visuals), `mandate-console.tsx` (Give an agent a key flow and pair approval), `job-workspace.tsx`, `receipt-card.tsx`, `clamp-playground.tsx`, `new-job-builder.tsx`, `quote-calculator.tsx`, `copy.tsx`.
 - `app/`: the routes above; every page is `force-dynamic` so a new snapshot shows up without a rebuild.
 - `e2e/smoke.mjs`: the browser test (`npm run e2e`).

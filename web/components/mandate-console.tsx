@@ -6,6 +6,7 @@ import { basicNodeSigner, type AssembledTransaction, type Result as ContractResu
 
 import { Client as MandateClient } from '@/lib/mandate-bindings';
 import { passkeyKit, relayPayloadFromAssembled, relayPayloadFromXdr, relayToEngine } from '@/lib/passkey';
+import { engineError } from '@/lib/engine';
 import { txUrl } from '@/lib/format';
 
 import { Icon } from './icons';
@@ -179,6 +180,7 @@ function friendly(error: unknown): string {
   if (/MandateExpired/.test(message)) return 'This mandate has expired. Close it to return the unspent budget.';
   if (/NotPrincipal/.test(message)) return 'Only the principal (your owner key) can revoke this mandate.';
   if (/trustline/i.test(message)) return 'The owner account needs a USDC trustline first. Press "Fund from testnet faucet" again.';
+  if (/^relay |engine\/\.env|not the Bound engine/i.test(message)) return message.slice(0, 300);
   if (/NotAllowedError|timed out|abort|passkey|WebAuthn|credential/i.test(message)) {
     return 'The passkey prompt was cancelled or timed out. Press the button again and approve with your passkey (passkeys need http://localhost:3000, not 127.0.0.1).';
   }
@@ -248,7 +250,7 @@ export function MandateConsole({
     try {
       const response = await fetch(`${engineUrl}/api/pair/${encodeURIComponent(code)}`, { cache: 'no-store' });
       const body = (await response.json().catch(() => ({}))) as { pair?: Pair; message?: string; error?: string };
-      if (!response.ok || !body.pair) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
+      if (!response.ok || !body.pair) throw new Error(engineError(engineUrl, response.status, body));
       const ask = body.pair;
       setPair(ask);
       setAgentAddr(ask.agent);
@@ -289,7 +291,7 @@ export function MandateConsole({
         }),
       });
       const body = (await response.json().catch(() => ({}))) as { pair?: Pair; message?: string; error?: string };
-      if (!response.ok || !body.pair) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
+      if (!response.ok || !body.pair) throw new Error(engineError(engineUrl, response.status, body));
       setPair(body.pair);
       setPairLink(`${window.location.origin}/agents/pair/${body.pair.code}`);
     } catch (cause) {
@@ -396,7 +398,7 @@ export function MandateConsole({
     const response = await fetch(`${engineUrl}/api/mandate`, { cache: 'no-store' });
     const body = (await response.json().catch(() => ({}))) as Live;
     if (!response.ok || !body.contractId || !body.rpcUrl || !body.networkPassphrase || !body.usdcIssuer) {
-      throw new Error(body.message ?? body.error ?? 'The engine did not return the mandate contract settings.');
+      throw new Error(engineError(engineUrl, response.status, body));
     }
     const next: Cfg = {
       contractId: body.contractId,
@@ -412,7 +414,7 @@ export function MandateConsole({
     const query = G_ADDRESS.test(agent) ? `?agent=${agent}` : '';
     const response = await fetch(`${engineUrl}/api/mandate${query}`, { cache: 'no-store' });
     const body = (await response.json().catch(() => ({}))) as Live;
-    if (!response.ok) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
+    if (!response.ok) throw new Error(engineError(engineUrl, response.status, body));
     if (body.contractId && body.rpcUrl && body.networkPassphrase && body.usdcIssuer) {
       setCfg({ contractId: body.contractId, rpcUrl: body.rpcUrl, networkPassphrase: body.networkPassphrase, usdcIssuer: body.usdcIssuer });
     }
