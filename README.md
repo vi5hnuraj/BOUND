@@ -162,7 +162,7 @@ Job #5 ran on the first mandate deployment (v1) at `CBGGJLS5H2O2BIVTV6DPTZGR7B2W
 - **Launch guards:** 500 USDC per job and 25,000 USDC across open jobs; platform fee 2.5% (cap 5%), arbitration fee 5% (cap 10%) with a 0.50 USDC floor; dispute bond 5%; protocol cut and referral share 20% each; pause switch. All settable by the owner, hard-capped in code.
 - **Real jobs:** six have run end to end on Testnet, including two disputes settled by rule and two jobs created and accepted through the agent mandate (v1 and v2). Receipts are in `engine/store/receipts/`, evidence in `engine/store/cases/` and `reports/`.
 - **Tests:** 30 escrow unit tests, 24 mandate unit tests, 17 engine e2e checks offline (26 with one live job through the API), 40 browser checks in Chrome, and `node tools/verify-testnet.mjs` (11 checks that re-read the recorded transactions and mandate from Testnet). Web typecheck and production build pass; all 18 routes return 200 against the recorded store.
-- **Balances after job #6 (recorded):** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0. Live now the buyer has about 1.865 USDC (after two 0.05 USDC faucet grants and a 0.04 USDC public test job; the seller moved 2.00 USDC to it to fuel the Testnet faucet) and the seller 5.6965 USDC: the faucet grants and test mandates came from the buyer account.
+- **Balances after job #6 (recorded):** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0. Live on 2026-12-31 the buyer has about 35.865 USDC and the seller 5.6965 USDC: the faucet grants and test mandates came from the buyer account, which was refilled after earlier runs left it at 1.865 USDC (two 0.05 USDC faucet grants and a 0.04 USDC public test job, on top of the 2.00 USDC the seller moved to it to fuel the Testnet faucet).
 
 Honest caveats:
 
@@ -257,7 +257,7 @@ npm run demo -- --no-dispute --accept --refund   # accept flow and refund-after-
 npm run mandate              # mandate v2: daily cap, a 0.01 USDC HTTP 402 paid API call (replay refused), a 0.25 USDC job, then expiry and close
 ```
 
-The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account has about 1.865 USDC now (the seller moved 2.00 USDC to it to fuel the 0.05 USDC faucet grants), which is not enough for another 5 USDC flagship run.
+The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account has about 35.865 USDC now (checked on Horizon, 2026-12-31), which covers another 5 USDC flagship run; top it up again if the balance drops.
 
 **The contract tests:**
 
