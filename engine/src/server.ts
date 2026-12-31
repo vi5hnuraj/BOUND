@@ -7,6 +7,7 @@ import { Escrow } from './chain.js';
 import { formatUnits, loadConfig, parseUnits, TESTNET_USDC_ISSUER, type Config } from './config.js';
 import { Mandate, MandateError, loadMandateConfig, type MandateRuntime } from './mandate.js';
 import { relayPasskeyTx, type RelayRequest } from './relay.js';
+import { getPair, newPairCode, normalizePairCode, PAIR_TTL_MS, putPair, listPairs, type PairRequest } from './pairs.js';
 import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readCase, readReceipt, writeCase } from './store.js';
 import {
   X402_DESCRIPTION,
@@ -198,6 +199,139 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
           tx: sent.hash,
         });
         send(response, 201, { ok: true, account, usdc: amount.toString(), usdcTx: sent.hash, usdcBalance: balance.toString() }, origin);
+        return;
+      }
+
+      // ----------------------------------------------------- pair requests
+
+      // POST /api/pair — an agent asks for a key. The engine stores the ask and
+      // returns a short code; the owner opens /agents/pair/<CODE> to review the
+      // limits and approve with a passkey (the approval is on chain).
+      if (method === 'POST' && url.pathname === '/api/pair') {
+        const body = (await readBody(request)) as {
+          agent?: string;
+          name?: string;
+          role?: string;
+          totalBudget?: string;
+          perJobCap?: string;
+          perDayCap?: string;
+          expiresInSeconds?: number;
+          allowedSeller?: string | null;
+        };
+        const agent = typeof body.agent === 'string' ? body.agent.trim() : '';
+        if (!/^G[A-Z2-7]{55}$/.test(agent)) throw new Error('agent must be a G... Stellar address');
+        const parseAmount = (value: unknown, label: string): bigint => {
+          try {
+            const units = parseUnits(String(value ?? ''), cfg.usdcDecimals);
+            if (units <= 0n) throw new Error('positive');
+            return units;
+          } catch {
+            throw new Error(`${label} must be a positive decimal USDC amount`);
+          }
+        };
+        const totalBudget = parseAmount(body.totalBudget, 'totalBudget');
+        const perDayCap = parseAmount(body.perDayCap, 'perDayCap');
+        const perJobCap = parseAmount(body.perJobCap, 'perJobCap');
+        if (perJobCap > perDayCap || perDayCap > totalBudget) {
+          throw new Error('limits must satisfy per job <= per day <= total budget');
+        }
+        const seconds = Number(body.expiresInSeconds);
+        if (!Number.isInteger(seconds) || seconds < 60 || seconds > 86_400) {
+          throw new Error('expiresInSeconds must be a whole number between 60 and 86400');
+        }
+        const sellerRaw = typeof body.allowedSeller === 'string' ? body.allowedSeller.trim() : '';
+        if (sellerRaw && !/^G[A-Z2-7]{55}$/.test(sellerRaw)) throw new Error('allowedSeller must be a G... Stellar address or empty');
+        const now = new Date();
+        const pair: PairRequest = {
+          code: newPairCode(listPairs()),
+          agent,
+          name: (typeof body.name === 'string' ? body.name.trim() : '').slice(0, 60) || 'Unnamed agent',
+          role: (typeof body.role === 'string' ? body.role.trim() : '').slice(0, 60) || 'agent',
+          totalBudget: formatUnits(totalBudget, cfg.usdcDecimals),
+          perJobCap: formatUnits(perJobCap, cfg.usdcDecimals),
+          perDayCap: formatUnits(perDayCap, cfg.usdcDecimals),
+          expiresInSeconds: seconds,
+          allowedSeller: sellerRaw || null,
+          status: 'pending',
+          createdAt: now.toISOString(),
+          requestExpiresAt: new Date(now.getTime() + PAIR_TTL_MS).toISOString(),
+        };
+        putPair(pair);
+        appendActivity({
+          at: now.toISOString(),
+          jobId: 0,
+          actor: 'agent',
+          action: `agent ${pair.name} asked for a key with pair code ${pair.code}`,
+          tx: null,
+        });
+        send(response, 201, { ok: true, pair }, origin);
+        return;
+      }
+
+      // GET /api/pair/<CODE> — the request and its status.
+      const pairMatch = /^\/api\/pair\/([A-Za-z0-9-]{4,12})$/.exec(url.pathname);
+      if (method === 'GET' && pairMatch) {
+        const code = normalizePairCode(pairMatch[1] ?? '');
+        const pair = code ? getPair(code) : null;
+        if (!pair) {
+          send(response, 404, { error: 'not_found', message: 'No pairing request with that code.' }, origin);
+          return;
+        }
+        send(response, 200, { ok: true, pair }, origin);
+        return;
+      }
+
+      // POST /api/pair/<CODE>/complete — the owner approved: check on chain that
+      // the mandate exists for the asking agent, under the stated principal,
+      // and matches the requested limits.
+      const completeMatch = /^\/api\/pair\/([A-Za-z0-9-]{4,12})\/complete$/.exec(url.pathname);
+      if (method === 'POST' && completeMatch) {
+        if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use pairing.');
+        const code = normalizePairCode(completeMatch[1] ?? '');
+        const pair = code ? getPair(code) : null;
+        if (!pair) throw new Error('No pairing request with that code.');
+        if (pair.status !== 'pending') throw new Error(`This pairing request is ${pair.status}.`);
+        const body = (await readBody(request)) as { tx?: string; principal?: string };
+        const principal = typeof body.principal === 'string' ? body.principal.trim() : '';
+        if (!/^(G|C)[A-Z2-7]{55}$/.test(principal)) throw new Error('principal must be a G... or C... Stellar address');
+        const chain = await mandate.getMandate(pair.agent);
+        if (!chain) throw new Error('No mandate exists for this agent key yet. Send the set_mandate transaction first.');
+        if (chain.revoked || !(await mandate.isActive(pair.agent))) throw new Error('The mandate for this agent is not active.');
+        if (chain.principal !== principal) throw new Error('The mandate principal is not the stated owner account.');
+        const want = (value: string) => parseUnits(value, cfg.usdcDecimals);
+        if (
+          chain.totalBudget !== want(pair.totalBudget) ||
+          chain.perJobCap !== want(pair.perJobCap) ||
+          chain.perDayCap !== want(pair.perDayCap) ||
+          (chain.allowedSeller ?? null) !== (pair.allowedSeller ?? null)
+        ) {
+          throw new Error('The on-chain mandate limits do not match this pairing request.');
+        }
+        const tx = typeof body.tx === 'string' ? body.tx.trim() : '';
+        if (!/^[0-9a-f]{64}$/i.test(tx)) throw new Error('tx must be the 64-character transaction hash of set_mandate');
+        const approved: PairRequest = { ...pair, status: 'approved', approvedAt: new Date().toISOString(), tx, principal };
+        putPair(approved);
+        appendActivity({
+          at: approved.approvedAt ?? new Date().toISOString(),
+          jobId: 0,
+          actor: 'owner',
+          action: `owner approved pair ${pair.code} for agent ${pair.name}`,
+          tx,
+        });
+        send(response, 200, { ok: true, pair: approved }, origin);
+        return;
+      }
+
+      // POST /api/pair/<CODE>/cancel — the agent or owner withdraws the ask.
+      const cancelMatch = /^\/api\/pair\/([A-Za-z0-9-]{4,12})\/cancel$/.exec(url.pathname);
+      if (method === 'POST' && cancelMatch) {
+        const code = normalizePairCode(cancelMatch[1] ?? '');
+        const pair = code ? getPair(code) : null;
+        if (!pair) throw new Error('No pairing request with that code.');
+        if (pair.status !== 'pending') throw new Error(`This pairing request is ${pair.status}.`);
+        const cancelled: PairRequest = { ...pair, status: 'cancelled' };
+        putPair(cancelled);
+        send(response, 200, { ok: true, pair: cancelled }, origin);
         return;
       }
 

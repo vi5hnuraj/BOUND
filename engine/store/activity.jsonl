@@ -49,3 +49,8 @@
 {"at":"2026-12-31T11:44:59.070Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CDQSFK… with 0.15 Testnet USDC","tx":"89a7e1b14ebff5e42789ffee92c6b9d75f56dfac2c4984407ef6029f6d550822"}
 {"at":"2026-12-31T11:45:09.038Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"c53cf88d56d21a309b5c0425d03a551c6d0cb83a0493b89a3b9cd9720e877ff3"}
 {"at":"2026-12-31T11:45:23.628Z","jobId":0,"actor":"owner","action":"passkey owner signed revoke (relayer paid the fee)","tx":"c3b0d09c955dfc1c4916f2a349d32f98f80b086fd4d6ee85f9140c5c5651b42a"}
+{"at":"2026-12-31T11:58:14.022Z","jobId":0,"actor":"agent","action":"agent Scout asked for a key with pair code SWF9-ZDTB","tx":null}
+{"at":"2026-12-31T11:58:29.323Z","jobId":0,"actor":"owner","action":"passkey wallet deployed (relayer paid the fee)","tx":"9f82fc879061b6c0d3e0019d9240159d9ac70bd075f764747ea9ed59cbc0c7e1"}
+{"at":"2026-12-31T11:58:39.279Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CDYRFW… with 0.15 Testnet USDC","tx":"2190de699287c4dd809a60d0d397cb528bef3a4e8f1b2412bc7da96e0ad917d1"}
+{"at":"2026-12-31T11:58:48.339Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786"}
+{"at":"2026-12-31T11:58:53.431Z","jobId":0,"actor":"owner","action":"owner approved pair SWF9-ZDTB for agent Scout","tx":"0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786"}

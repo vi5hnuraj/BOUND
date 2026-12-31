@@ -10,7 +10,8 @@
     "mandate": "tsx src/mandate-demo.ts",
     "server": "tsx src/server.ts",
     "status": "tsx src/cli.ts status",
-    "e2e": "tsx src/e2e.ts"
+    "e2e": "tsx src/e2e.ts",
+    "pair": "tsx src/pair.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
