@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
-import { amount, pct } from '@/lib/format';
+import { amount, exact, pct } from '@/lib/format';
 import { arbitrationFee, disputeBond, disputeSettlement } from '@/lib/rules';
+
+import { Icon } from './icons';
 
 /// Parse a decimal USDC string into base units. Returns null on a bad value.
 function parseUnits(value: string, decimals: number): bigint | null {
@@ -15,6 +17,35 @@ function parseUnits(value: string, decimals: number): bigint | null {
 }
 
 const DECIMALS = 7;
+
+function Split({ parts }: { parts: [string, bigint, string][] }) {
+  const total = parts.reduce((sum, [, units]) => sum + units, 0n);
+  if (total === 0n) return null;
+  return (
+    <div className="flex h-10 gap-1 rounded-xl border border-line-2 bg-ink-2 p-1" aria-hidden>
+      {parts
+        .filter(([, units]) => units > 0n)
+        .map(([name, units, color]) => (
+          <span
+            key={name}
+            className="block min-w-[4px] rounded-lg transition-[width] duration-500 ease-out"
+            style={{ width: `${Number((units * 10_000n) / total) / 100}%`, background: color }}
+          />
+        ))}
+    </div>
+  );
+}
+
+function Line({ label, children, tone = '' }: { label: string; children: ReactNode; tone?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-6 py-3 text-[14.5px]">
+      <dt className="text-fg-2">{label}</dt>
+      <dd className={`shrink-0 font-medium num ${tone}`}>{children}</dd>
+    </div>
+  );
+}
+
+const clampBps = (value: string) => Math.max(0, Math.min(10_000, Number(value.replace(/[^0-9]/g, '') || 0)));
 
 export function QuoteCalculator({
   platformFeeBps,
@@ -48,115 +79,161 @@ export function QuoteCalculator({
   const badOffers = offerLow > offerHigh;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <section className="panel flex flex-col gap-4 p-5">
-        <p className="label">Inputs</p>
-        <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
-          Job amount (USDC)
-          <input
-            className="input font-mono"
-            value={amountText}
-            onChange={(event) => setAmountText(event.target.value)}
-            inputMode="decimal"
-            placeholder="5.00"
-          />
-        </label>
-        {overCap ? (
-          <p className="text-[12.5px] text-fail">Over the contract cap of {amount(maxJobAmount)} USDC per job. Creation is refused.</p>
-        ) : null}
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
-            Buyer&apos;s offer (bps)
+    <div className="stage">
+      <div className="stage-in grid lg:grid-cols-[1fr_1.35fr]">
+        <section className="flex flex-col gap-7 bg-panel p-[clamp(18px,2.6vw,38px)] max-lg:border-b max-lg:border-line lg:border-r lg:border-line">
+          <label className="flex flex-col gap-2.5 text-[15px] font-medium">
+            Job amount (USDC)
             <input
-              className="input font-mono"
-              value={offerLow}
-              onChange={(event) => setOfferLow(Math.max(0, Math.min(10_000, Number(event.target.value.replace(/[^0-9]/g, '') || 0))))}
-              inputMode="numeric"
+              className="input !h-[68px] !rounded-2xl !text-[32px] !font-semibold !tracking-[-0.03em] num"
+              value={amountText}
+              onChange={(event) => setAmountText(event.target.value)}
+              inputMode="decimal"
+              placeholder="5.00"
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-[13px] text-fg-2">
-            Seller&apos;s ask (bps)
+          {overCap ? (
+            <p className="-mt-3 text-[14px] text-fail">Over the contract cap of {amount(maxJobAmount)} USDC per job. Creation is refused.</p>
+          ) : null}
+
+          <div>
+            <div className="flex items-baseline justify-between gap-4">
+              <label htmlFor="quote-award" className="text-[15px] font-medium">
+                Rule proposes to the seller
+              </label>
+              <span className="text-[15px] text-ref num">
+                {pct(awardBps)} <span className="text-fg-3">· {awardBps} bps</span>
+              </span>
+            </div>
             <input
-              className="input font-mono"
-              value={offerHigh}
-              onChange={(event) => setOfferHigh(Math.max(0, Math.min(10_000, Number(event.target.value.replace(/[^0-9]/g, '') || 0))))}
-              inputMode="numeric"
+              id="quote-award"
+              type="range"
+              min={0}
+              max={10_000}
+              step={50}
+              value={awardBps}
+              onChange={(event) => setAwardBps(Number(event.target.value))}
+              className="range mt-3"
+              style={{ '--fill': `${awardBps / 100}%` } as CSSProperties}
+              aria-valuetext={`${awardBps} bps`}
             />
-          </label>
-        </div>
-        {badOffers ? <p className="text-[12.5px] text-fail">The buyer&apos;s offer must not be higher than the seller&apos;s ask.</p> : null}
+          </div>
 
-        <div>
-          <label htmlFor="quote-award" className="label">
-            Rule proposes to seller: {awardBps} bps ({pct(awardBps)})
-          </label>
-          <input
-            id="quote-award"
-            type="range"
-            min={0}
-            max={10_000}
-            step={50}
-            value={awardBps}
-            onChange={(event) => setAwardBps(Number(event.target.value))}
-            className="mt-3 w-full accent-[#4be3a6]"
-          />
-        </div>
-        <p className="text-[12.5px] leading-relaxed text-fg-3">
-          The contract clamps the award into the parties&apos; offers ({offerLow}–{offerHigh} bps) and runs the same
-          settlement arithmetic shown here. Platform fee {pct(platformFeeBps)} · arbitration fee {pct(arbitrationFeeBps)} with
-          a floor of {amount(arbitrationFeeFloor)} USDC · dispute bond 5%.
-        </p>
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <div className="panel p-5">
-          <p className="label">If the buyer accepts</p>
-          {result ? (
-            <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[13.5px]">
-              <dt className="text-fg-2">Seller credited</dt>
-              <dd className="font-mono num text-bolt">{amount(result.acceptSeller)} USDC</dd>
-              <dt className="text-fg-2">Platform fee (pull credit to treasury)</dt>
-              <dd className="font-mono num">{amount(result.platformFee)} USDC</dd>
-            </dl>
-          ) : (
-            <p className="mt-3 text-[13px] text-fail">Enter a positive amount with at most 7 decimals.</p>
-          )}
-        </div>
-
-        <div className="panel p-5">
-          <p className="label">If the buyer disputes</p>
-          {result ? (
-            <>
-              <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-[13.5px]">
-                <dt className="text-fg-2">Dispute bond (5%, posted by buyer)</dt>
-                <dd className="font-mono num text-pip">{amount(result.bond)} USDC</dd>
-                <dt className="text-fg-2">Arbitration fee (rate raised to floor, capped at amount)</dt>
-                <dd className="font-mono num">{amount(result.fee)} USDC</dd>
-                <dt className="text-fg-2">Award after clamping to offers</dt>
-                <dd className={`font-mono num ${result.awarded !== awardBps ? 'text-pip' : 'text-ref'}`}>{result.awarded} bps</dd>
-                <dt className="text-fg-2">Seller receives</dt>
-                <dd className="font-mono num text-bolt">{amount(result.split.sellerAmount)} USDC</dd>
-                <dt className="text-fg-2">Buyer receives</dt>
-                <dd className="font-mono num text-pip">{amount(result.split.buyerAmount)} USDC</dd>
-                <dt className="text-fg-2">Bond returned to seller</dt>
-                <dd className="font-mono num">{amount(result.split.bondToSeller)} USDC</dd>
-              </dl>
-              {result.awarded !== awardBps ? (
-                <p className="mt-3 border-l-2 border-l-pip pl-3 text-[13px] text-pip">
-                  Clamped: {awardBps} bps is outside the offers and settles at {result.awarded} bps.
-                </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="flex flex-col gap-2 text-[14px] text-fg-2">
+              Buyer&apos;s offer (bps)
+              <input className="input num" value={offerLow} onChange={(event) => setOfferLow(clampBps(event.target.value))} inputMode="numeric" />
+            </label>
+            <label className="flex flex-col gap-2 text-[14px] text-fg-2">
+              Seller&apos;s ask (bps)
+              <input className="input num" value={offerHigh} onChange={(event) => setOfferHigh(clampBps(event.target.value))} inputMode="numeric" />
+            </label>
+          </div>
+          <div className="rounded-2xl border border-line bg-ink-2 px-5 pb-4 pt-11" aria-hidden>
+            <div className="relative h-10">
+              <div className="absolute inset-x-0 top-3 h-3.5 rounded-full border border-line-2 bg-panel" />
+              {badOffers ? null : (
+                <div
+                  className="absolute top-0 h-[38px] rounded-xl border-[1.5px] border-dashed border-pip bg-ref-dim/40 transition-[left,width] duration-300"
+                  style={{ left: `${offerLow / 100}%`, width: `${(offerHigh - offerLow) / 100}%` }}
+                />
+              )}
+              {result ? (
+                <span className="absolute -top-7 flex -translate-x-1/2 flex-col items-center transition-[left] duration-300" style={{ left: `${result.awarded / 100}%` }}>
+                  <span className={`text-[15px] font-semibold leading-none num ${result.awarded !== awardBps ? 'text-pip' : 'text-ref'}`}>{pct(result.awarded)}</span>
+                  <span className="mt-1.5 h-[46px] w-[3px] rounded bg-fg" />
+                </span>
               ) : null}
-              <p className="mt-3 text-[12.5px] text-fg-3">
-                Seller + buyer + arbitration fee = {amount(result.split.sellerAmount + result.split.buyerAmount + result.fee)} USDC
-                (escrowed amount plus bond).
-              </p>
-            </>
-          ) : (
-            <p className="mt-3 text-[13px] text-fg-3">Shown once the amount is valid.</p>
-          )}
-        </div>
-      </section>
+            </div>
+            <div className="mt-2 flex justify-between text-[12.5px] text-fg-3">
+              <span>buyer keeps all</span>
+              <span>seller gets all</span>
+            </div>
+          </div>
+          {badOffers ? <p className="-mt-3 text-[14px] text-fail">The buyer&apos;s offer must not be higher than the seller&apos;s ask.</p> : null}
+
+          <p className="mt-auto border-t border-line pt-5 text-[14px] leading-relaxed text-fg-3">
+            The award is held inside the parties&apos; offers ({offerLow}–{offerHigh} bps), then runs through the contract&apos;s
+            settlement arithmetic. The dispute bond is 5%.
+          </p>
+        </section>
+
+        <section className="dots flex min-w-0 flex-col gap-5 p-[clamp(18px,2.6vw,38px)]">
+          <div className="rounded-2xl border border-line bg-panel p-[clamp(16px,1.8vw,24px)]">
+            <h2 className="flex items-center gap-2.5 text-[17px] font-medium">
+              <Icon name="check" className="h-[18px] w-[18px] text-ref" />
+              If the buyer accepts
+            </h2>
+            {result ? (
+              <>
+                <div className="mt-4">
+                  <Split
+                    parts={[
+                      ['seller', result.acceptSeller, 'var(--color-bolt-fill)'],
+                      ['fee', result.platformFee, 'var(--color-mute-fill)'],
+                    ]}
+                  />
+                </div>
+                <dl className="mt-2 divide-y divide-line">
+                  <Line label="Seller credited" tone="text-bolt">
+                    {exact(result.acceptSeller)} USDC
+                  </Line>
+                  <Line label="Platform fee, a pull credit to the treasury">{exact(result.platformFee)} USDC</Line>
+                </dl>
+              </>
+            ) : (
+              <p className="mt-3 text-[14.5px] text-fail">Enter a positive amount with at most 7 decimals.</p>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-line bg-panel p-[clamp(16px,1.8vw,24px)]">
+            <h2 className="flex items-center gap-2.5 text-[17px] font-medium">
+              <Icon name="scale" className="h-[18px] w-[18px] text-ref" />
+              If the buyer disputes
+            </h2>
+            {result ? (
+              <>
+                <div className="mt-4">
+                  <Split
+                    parts={[
+                      ['seller', result.split.sellerAmount, 'var(--color-bolt-fill)'],
+                      ['buyer', result.split.buyerAmount, 'var(--color-pip-fill)'],
+                      ['fee', result.fee, 'var(--color-ref-fill)'],
+                    ]}
+                  />
+                </div>
+                <dl className="mt-2 divide-y divide-line">
+                  <Line label="Seller receives" tone="text-bolt">
+                    {exact(result.split.sellerAmount)} USDC
+                  </Line>
+                  <Line label="Buyer receives" tone="text-pip">
+                    {exact(result.split.buyerAmount)} USDC
+                  </Line>
+                  <Line label="Arbitration fee, raised to the floor and capped at the amount" tone="text-ref">
+                    {exact(result.fee)} USDC
+                  </Line>
+                  <Line label="Award after the offers" tone={result.awarded !== awardBps ? 'text-pip' : ''}>
+                    {result.awarded} bps
+                  </Line>
+                  <Line label="Dispute bond, posted by the buyer">{exact(result.bond)} USDC</Line>
+                  <Line label="Bond returned to the seller">{exact(result.split.bondToSeller)} USDC</Line>
+                </dl>
+                {result.awarded !== awardBps ? (
+                  <p className="mt-3 rounded-xl border border-pip-dim bg-ink-2 px-4 py-3 text-[14px] text-pip">
+                    Clamped: {awardBps} bps is outside the offers and settles at {result.awarded} bps.
+                  </p>
+                ) : null}
+                <p className="mt-3 text-[13.5px] leading-relaxed text-fg-3">
+                  Seller, buyer and arbitration fee add up to {exact(result.split.sellerAmount + result.split.buyerAmount + result.fee)} USDC:
+                  the escrowed amount plus the bond.
+                </p>
+              </>
+            ) : (
+              <p className="mt-3 text-[14.5px] text-fg-3">Shown once the amount is valid.</p>
+            )}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
