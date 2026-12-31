@@ -329,6 +329,8 @@ export function MandateConsole({
         ? 'The allowed seller must be a full Stellar address: G and 55 more characters.'
         : null;
   const validLimits = limitsProblem === null;
+  // A pair request can be approved once, and only while it is open.
+  const pairClosed = pair !== null && pair.status !== 'pending' && pair.agent === agentAddr.trim();
 
   async function copy(value: string, which: 'owner' | 'key' | 'secret' | 'link') {
     try {
@@ -624,7 +626,7 @@ export function MandateConsole({
   }
 
   async function approve() {
-    if (!owner || !validAgent || !validLimits) return;
+    if (!owner || !validAgent || !validLimits || pairClosed) return;
     setBusy('approve');
     setError(null);
     setNotice(null);
@@ -941,7 +943,7 @@ export function MandateConsole({
             type="button"
             className="btn btn-ref h-auto min-h-[46px] max-w-full self-start whitespace-normal py-2.5 leading-snug"
             onClick={() => void approve()}
-            disabled={busy !== null || !owner || !validAgent || !validLimits}
+            disabled={busy !== null || !owner || !validAgent || !validLimits || pairClosed}
           >
             {busy === 'approve' ? 'Signing in your browser…' : 'Approve: sign with your owner key'}
           </button>
