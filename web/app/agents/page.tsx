@@ -113,7 +113,7 @@ export default function AgentsPage() {
             <KeyValue label="returned on revoke">{amount(snapshot.mandate.unspentReturned)} USDC</KeyValue>
             <KeyValue label="expires">{when(snapshot.mandate.expiresAt)}</KeyValue>
             <KeyValue label="job through mandate">
-              <Link href={`/cases/${snapshot.mandate.jobId}`} className="link">
+              <Link href={`/explorer/${snapshot.mandate.jobId}`} className="link">
                 Job {snapshot.mandate.jobId}
               </Link>{' '}
               ({amount(snapshot.mandate.spent)} USDC paid to the seller)
