@@ -34,6 +34,25 @@ export type X402Challenge = {
   accepts: X402Requirement[];
 };
 
+export type X402VerifyResponse = {
+  isValid: boolean;
+  invalidReason?: string;
+  payer?: string;
+};
+
+export type X402SettleResponse = {
+  success: boolean;
+  errorReason?: string;
+  transaction?: string;
+  network?: string;
+  payer?: string;
+};
+
+/// `X-PAYMENT-RESPONSE` header: base64 JSON `{ success, transaction, network, payer }`.
+export function encodeSettlementHeader(tx: string, payer: string): string {
+  return Buffer.from(JSON.stringify({ success: true, transaction: tx, network: 'stellar-testnet', payer }), 'utf8').toString('base64');
+}
+
 export function x402Challenge(cfg: Config, mandateContractId: string, resourceUrl: string): X402Challenge {
   return {
     x402Version: 1,
@@ -74,14 +93,43 @@ export function decodePaymentHeader(header: string | undefined): { tx: string; f
 
 export type PaymentCheck =
   | { ok: true; tx: string; from: string; to: string; amount: bigint; ledger: number | null; createdAt: number }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; code?: string };
 
 /// Payment hashes already spent on this engine process. A paid call cannot be
-/// replayed for a second response.
-const usedPayments = new Set<string>();
+/// replayed for a second response. Exposed as a set so the facilitator routes
+/// (`/facilitator/verify` and `/facilitator/settle`) share the same ledger of
+/// spent payments as the paid endpoint.
+export const usedPayments = new Set<string>();
 
 export function resetUsedPaymentsForTests(): void {
   usedPayments.clear();
+}
+
+/// Read-only verification for the facilitator: checks the proof on chain and
+/// does NOT mark it spent. `settle` marks it spent.
+export async function verifyPaymentReadOnly(
+  cfg: Config,
+  mandateContractId: string,
+  header: string | undefined,
+  minAmount: bigint = X402_PRICE_UNITS,
+): Promise<PaymentCheck> {
+  const decoded = decodePaymentHeader(header);
+  if (!decoded) return { ok: false, reason: 'missing or malformed X-PAYMENT header', code: 'invalid_payload' };
+  return verifyProof(cfg, mandateContractId, decoded.tx, minAmount, false);
+}
+
+/// Mark a verified proof as spent (the facilitator `settle` step). Returns the
+/// check so the caller can answer with the settlement details.
+export async function settlePayment(
+  cfg: Config,
+  mandateContractId: string,
+  header: string | undefined,
+  minAmount: bigint = X402_PRICE_UNITS,
+): Promise<PaymentCheck> {
+  const decoded = decodePaymentHeader(header);
+  if (!decoded) return { ok: false, reason: 'missing or malformed X-PAYMENT header', code: 'invalid_payload' };
+  if (usedPayments.has(decoded.tx)) return { ok: false, reason: 'this payment transaction was already used', code: 'invalid_transaction_state' };
+  return verifyProof(cfg, mandateContractId, decoded.tx, minAmount, true);
 }
 
 /// Native value of an event topic or data as an address string, when it is one.
@@ -113,21 +161,34 @@ export async function verifyX402Payment(
 ): Promise<PaymentCheck> {
   const decoded = decodePaymentHeader(header);
   if (!decoded) return { ok: false, reason: 'missing or malformed X-PAYMENT header' };
-  if (usedPayments.has(decoded.tx)) return { ok: false, reason: 'this payment transaction was already used' };
+  return verifyProof(cfg, mandateContractId, decoded.tx, minAmount, true);
+}
+
+/// Shared proof check. `markSpent` is true for the paid endpoint and for the
+/// facilitator `settle` step; false for the read-only `verify` step.
+async function verifyProof(
+  cfg: Config,
+  mandateContractId: string,
+  txHash: string,
+  minAmount: bigint,
+  markSpent: boolean,
+): Promise<PaymentCheck> {
+  const decoded = { tx: txHash };
+  if (usedPayments.has(txHash)) return { ok: false, reason: 'this payment transaction was already used', code: 'invalid_transaction_state' };
 
   const server = new rpc.Server(cfg.rpcUrl);
   let got: rpc.Api.GetTransactionResponse;
   try {
     got = await server.getTransaction(decoded.tx);
   } catch (error) {
-    return { ok: false, reason: `could not read the payment transaction: ${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, reason: `could not read the payment transaction: ${error instanceof Error ? error.message : String(error)}`, code: 'invalid_transaction_state' };
   }
   if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    return { ok: false, reason: `payment transaction ${decoded.tx} is ${got.status}` };
+    return { ok: false, reason: `payment transaction ${decoded.tx} is ${got.status}`, code: 'invalid_transaction_state' };
   }
   const now = Math.floor(Date.now() / 1000);
   if (now - got.createdAt > X402_MAX_AGE_SECONDS) {
-    return { ok: false, reason: 'payment transaction is older than 5 minutes' };
+    return { ok: false, reason: 'payment transaction is older than 5 minutes', code: 'invalid_transaction_state' };
   }
 
   const payTo = cfg.seller.publicKey();
@@ -159,8 +220,9 @@ export async function verifyX402Payment(
     return {
       ok: false,
       reason: `transaction ${decoded.tx} has no USDC transfer from the mandate contract ${mandateContractId} to the approved seller ${payTo} of at least ${minAmount.toString()} units`,
+      code: 'invalid_transaction_state',
     };
   }
-  usedPayments.add(decoded.tx);
+  if (markSpent) usedPayments.add(decoded.tx);
   return { ok: true, tx: decoded.tx, ...found, ledger: got.ledger ?? null, createdAt: got.createdAt };
 }

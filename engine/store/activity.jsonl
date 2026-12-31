@@ -54,3 +54,5 @@
 {"at":"2026-12-31T11:58:39.279Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CDYRFW… with 0.15 Testnet USDC","tx":"2190de699287c4dd809a60d0d397cb528bef3a4e8f1b2412bc7da96e0ad917d1"}
 {"at":"2026-12-31T11:58:48.339Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786"}
 {"at":"2026-12-31T11:58:53.431Z","jobId":0,"actor":"owner","action":"owner approved pair SWF9-ZDTB for agent Scout","tx":"0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786"}
+{"at":"2026-12-31T12:07:03.962Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GBHSHJ…; 0.00 USDC unspent returned","tx":"bf6c7f806bf919c9f66324122b800d258f68e59891363200ee1ffc80f40f9271"}
+{"at":"2026-12-31T12:09:10.371Z","jobId":1,"actor":"agent","action":"paid 0.01 USDC for a paid API call (x402) on job 1","tx":"39f7cc1a4b9d582801f9462ce623402babec12903177c60feab9ce59a64ad7c4"}

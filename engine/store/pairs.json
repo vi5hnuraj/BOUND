@@ -1,0 +1,19 @@
+[
+  {
+    "code": "SWF9-ZDTB",
+    "agent": "GCWU2MQXMEVRFNOZGFOTQKCFL2GCYM67JNPTRGR4TOLESOUDEY6W6IFD",
+    "name": "Scout",
+    "role": "research agent",
+    "totalBudget": "0.10",
+    "perJobCap": "0.05",
+    "perDayCap": "0.05",
+    "expiresInSeconds": 1800,
+    "allowedSeller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+    "status": "approved",
+    "createdAt": "2026-12-31T11:58:14.022Z",
+    "requestExpiresAt": "2026-12-31T12:28:14.022Z",
+    "approvedAt": "2026-12-31T11:58:53.431Z",
+    "tx": "0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786",
+    "principal": "CDYRFWGSTBSJ73R54Y7DTAGW65C32QIUJTHA5LXZEVRUHPZDBQQDUHCP"
+  }
+]

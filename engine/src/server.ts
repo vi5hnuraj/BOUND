@@ -10,6 +10,9 @@ import { relayPasskeyTx, type RelayRequest } from './relay.js';
 import { getPair, newPairCode, normalizePairCode, PAIR_TTL_MS, putPair, listPairs, type PairRequest } from './pairs.js';
 import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readCase, readReceipt, writeCase } from './store.js';
 import {
+  encodeSettlementHeader,
+  settlePayment,
+  verifyPaymentReadOnly,
   X402_DESCRIPTION,
   X402_HEADER,
   X402_PRICE_UNITS,
@@ -504,21 +507,90 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
           at: new Date().toISOString(),
           jobId,
           actor: 'agent',
-          action: `paid ${formatUnits(check.amount, cfg.usdcDecimals)} USDC for a paid API call (x402-style) on job ${jobId}`,
+          action: `paid ${formatUnits(check.amount, cfg.usdcDecimals)} USDC for a paid API call (x402) on job ${jobId}`,
           tx: check.tx,
         });
         const { signals, ruling, verdict, digest, onChainDigest, certified, money } = arbitration;
+        // The response goes out with the x402 settlement header so a client can
+        // log the settled payment (X-PAYMENT-RESPONSE: base64 JSON).
+        const body = {
+          resource: resourceUrl,
+          jobId,
+          paid: { tx: check.tx, from: check.from, to: check.to, amount: check.amount.toString(), ledger: check.ledger },
+          arbitration: { verdict, ruling, digest, onChainDigest, certified, money, signals },
+        };
+        response.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          ...(origin ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}),
+          'x-payment-response': encodeSettlementHeader(check.tx, check.from),
+          'access-control-expose-headers': 'x-payment-response',
+        });
+        response.end(JSON.stringify(body, (_key, value) => (typeof value === 'bigint' ? value.toString() : value)));
+        return;
+      }
+
+      // ------------------------------------------- x402 facilitator
+
+      // The x402 facilitator API (v1): supported / verify / settle. This engine
+      // is its own facilitator for Stellar Testnet: "settlement" is the
+      // on-chain `pay_seller` USDC transfer the client already sent, verified
+      // here and marked spent so one proof buys one response.
+      if (method === 'GET' && url.pathname === '/facilitator/supported') {
         send(
           response,
           200,
-          {
-            resource: resourceUrl,
-            jobId,
-            paid: { tx: check.tx, from: check.from, to: check.to, amount: check.amount.toString(), ledger: check.ledger },
-            arbitration: { verdict, ruling, digest, onChainDigest, certified, money, signals },
-          },
+          { kinds: [{ x402Version: 1, scheme: 'exact', network: 'stellar-testnet', extra: { asset: cfg.usdcSacId, mandateContractId: mandateRt?.contractId ?? null } }] },
           origin,
         );
+        return;
+      }
+
+      if (method === 'POST' && (url.pathname === '/facilitator/verify' || url.pathname === '/facilitator/settle')) {
+        const settle = url.pathname.endsWith('/settle');
+        if (!mandateRt) {
+          send(response, 503, { error: 'not_configured', message: 'Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to run the facilitator.' }, origin);
+          return;
+        }
+        const body = (await readBody(request)) as {
+          x402Version?: number;
+          scheme?: string;
+          network?: string;
+          payload?: { tx?: string; from?: string; signature?: string };
+        };
+        if (body.x402Version !== 1 || body.scheme !== 'exact' || body.network !== 'stellar-testnet') {
+          const invalid = { isValid: false, invalidReason: 'unsupported x402Version, scheme or network (use 1, exact, stellar-testnet)' };
+          send(response, settle ? 200 : 400, settle ? { success: false, errorReason: invalid.invalidReason, network: 'stellar-testnet' } : invalid, origin);
+          return;
+        }
+        const tx = typeof body.payload?.tx === 'string' ? body.payload.tx : '';
+        if (!/^[0-9a-f]{64}$/i.test(tx)) {
+          const reason = 'payload.tx must be the 64-character hash of the pay_seller transaction';
+          send(response, settle ? 200 : 400, settle ? { success: false, errorReason: reason, network: 'stellar-testnet' } : { isValid: false, invalidReason: reason }, origin);
+          return;
+        }
+        const header = Buffer.from(JSON.stringify({ scheme: 'exact', network: 'stellar-testnet', tx, from: body.payload?.from }), 'utf8').toString('base64');
+        const check = settle
+          ? await settlePayment(cfg, mandateRt.contractId, header)
+          : await verifyPaymentReadOnly(cfg, mandateRt.contractId, header);
+        if (!settle) {
+          if (check.ok) send(response, 200, { isValid: true, payer: check.from, network: 'stellar-testnet' }, origin);
+          else send(response, 400, { isValid: false, invalidReason: check.reason }, origin);
+          return;
+        }
+        if (!check.ok) {
+          send(response, 200, { success: false, errorReason: check.reason, network: 'stellar-testnet' }, origin);
+          return;
+        }
+        stats.paidCalls += 1;
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId: 0,
+          actor: 'agent',
+          action: `x402 facilitator settled a paid call (${formatUnits(check.amount, cfg.usdcDecimals)} USDC to the approved seller)`,
+          tx: check.tx,
+        });
+        send(response, 200, { success: true, transaction: check.tx, network: 'stellar-testnet', payer: check.from }, origin);
         return;
       }
 
