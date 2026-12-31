@@ -5,6 +5,7 @@ import { Account, Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from
 import { basicNodeSigner, type AssembledTransaction, type Result as ContractResult } from '@stellar/stellar-sdk/contract';
 
 import { Client as MandateClient } from '@/lib/mandate-bindings';
+import { passkeyKit, relayPayloadFromAssembled, relayPayloadFromXdr, relayToEngine } from '@/lib/passkey';
 import { txUrl } from '@/lib/format';
 
 import { Icon } from './icons';
@@ -12,16 +13,19 @@ import { ArrowUpRight, Chip, Hash } from './ui';
 
 /// The browser side of the agent mandate: "give an agent a key".
 ///
-/// No wallet extension and no seed phrase. Like a device-key flow, this tab
-/// makes its own owner key and signs with it:
-/// 01 the tab makes an owner key; Stellar Friendbot gives it XLM and the engine
-///    faucet gives it a little Testnet USDC (the tab adds the USDC trustline);
+/// No wallet extension and no seed phrase. Two owner kinds:
+/// - Passkey (default): the browser registers a WebAuthn passkey (Touch ID,
+///   Face ID, security key). The passkey controls a Passkey Kit smart account
+///   (a C… contract). Each mandate call is signed by the passkey in the browser
+///   and submitted by the engine fee relayer, which pays the fee.
+/// - Device key (fallback): the tab makes an owner key; Stellar Friendbot
+///   gives it XLM, the engine faucet gives it Testnet USDC, and the browser
+///   signs and sends the mandate calls itself.
 /// 02 the agent makes its own Stellar key in this tab (secret shown once);
-/// 03 the browser builds `set_mandate`, signs it with the owner key and sends
-///    it to Testnet (limits: budget, per-job cap, daily cap, seller, expiry);
-/// 04 the mandate contract enforces the limits; revoke in one tap and the
-///    unspent budget comes back to the owner account. Every step is a real
-///    Testnet transaction with a hash.
+/// 03 the browser signs `set_mandate` (limits: budget, per-job cap, daily cap,
+///    seller, expiry); 04 the mandate contract enforces the limits; revoke in
+///    one tap and the unspent budget comes back to the owner account. Every
+///    step is a real Testnet transaction with a hash.
 
 /// The mandate as the engine returns it (normalizeMandate in engine/src/mandate.ts).
 type ChainMandate = {
@@ -60,6 +64,9 @@ type Cfg = { contractId: string; rpcUrl: string; networkPassphrase: string; usdc
 
 type Notice = { label: string; tx: string; extra?: string };
 type Funded = { usdc: string; usdcTx: string; trustTx: string };
+type Owner =
+  | { kind: 'device'; keypair: Keypair }
+  | { kind: 'passkey'; contractId: string; keyId: string };
 
 const G_ADDRESS = /^G[A-Z2-7]{55}$/;
 const FIELD = 'flex flex-col gap-2 text-[14px] text-fg-2';
@@ -145,6 +152,9 @@ function friendly(error: unknown): string {
   if (/MandateExpired/.test(message)) return 'This mandate has expired. Close it to return the unspent budget.';
   if (/NotPrincipal/.test(message)) return 'Only the principal (your owner key) can revoke this mandate.';
   if (/trustline/i.test(message)) return 'The owner account needs a USDC trustline first. Press "Fund from testnet faucet" again.';
+  if (/NotAllowedError|timed out|abort|passkey|WebAuthn|credential/i.test(message)) {
+    return 'The passkey prompt was cancelled or timed out. Press the button again and approve with your passkey (passkeys need http://localhost:3000, not 127.0.0.1).';
+  }
   if (/not readable yet|not visible yet/i.test(message)) return 'The faucet is still funding the account. Try again in a moment.';
   if (/fetch failed|Failed to fetch|ERR_CONNECTION_REFUSED|ECONNREFUSED/i.test(message)) {
     return 'Could not reach the engine or the network. Start the engine with "cd engine && npm run server" and try again.';
@@ -162,7 +172,9 @@ export function MandateConsole({
   defaultSeller: string;
   defaultAgent: string;
 }) {
-  const [owner, setOwner] = useState<Keypair | null>(null);
+  const [owner, setOwner] = useState<Owner | null>(null);
+  const [mode, setMode] = useState<'passkey' | 'device'>('passkey');
+  const [canPasskey, setCanPasskey] = useState(true);
   const [funded, setFunded] = useState<Funded | null>(null);
   const [agentAddr, setAgentAddr] = useState(defaultAgent);
   const [agentSecret, setAgentSecret] = useState('');
@@ -173,16 +185,21 @@ export function MandateConsole({
   const [expiryMinutes, setExpiryMinutes] = useState('30');
   const [allowedSeller, setAllowedSeller] = useState(defaultSeller);
   const [busy, setBusy] = useState<'owner' | 'fund' | 'key' | 'approve' | 'revoke' | 'read' | null>(null);
+  const ownerAddress = owner ? (owner.kind === 'device' ? owner.keypair.publicKey() : owner.contractId) : '';
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [cfg, setCfg] = useState<Cfg | null>(null);
 
-  // Restore the owner key of this tab session. No network call here.
+  // Restore the device key of this tab session and use passkeys only where
+  // WebAuthn can work (localhost or https). No network call here.
   useEffect(() => {
+    const secure = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+    setCanPasskey(secure);
+    if (!secure) setMode('device');
     try {
       const saved = sessionStorage.getItem(OWNER_STORE);
-      if (saved) setOwner(Keypair.fromSecret(saved));
+      if (saved) setOwner({ kind: 'device', keypair: Keypair.fromSecret(saved) });
     } catch {
       // no saved owner key in this tab
     }
@@ -216,9 +233,20 @@ export function MandateConsole({
     }
   }
 
+  function switchMode(next: 'passkey' | 'device') {
+    setMode(next);
+    setOwner(null);
+    setFunded(null);
+    setLive(null);
+    setNotice(null);
+    setError(null);
+  }
+
+  /// Device-key owner: a Stellar keypair made in this tab (stored in session
+  /// storage for the tab session).
   function createOwner() {
     const pair = Keypair.random();
-    setOwner(pair);
+    setOwner({ kind: 'device', keypair: pair });
     setFunded(null);
     setLive(null);
     setNotice(null);
@@ -227,6 +255,36 @@ export function MandateConsole({
       sessionStorage.setItem(OWNER_STORE, pair.secret());
     } catch {
       // sessionStorage may be unavailable; the key still lives in memory
+    }
+  }
+
+  /// Passkey owner: register a WebAuthn passkey, deploy a Passkey Kit smart
+  /// account (the engine relayer submits and pays the fee), and connect it.
+  async function createPasskeyOwner() {
+    setBusy('owner');
+    setError(null);
+    setNotice(null);
+    try {
+      const config = await getCfg();
+      const kit = passkeyKit({ rpcUrl: config.rpcUrl, networkPassphrase: config.networkPassphrase });
+      const created = await kit.createWallet('Bound agent mandate', 'Bound owner');
+      const payload = relayPayloadFromXdr(created.signedTx, config.networkPassphrase);
+      const relayed = await relayToEngine(engineUrl, payload);
+      await kit.confirmWalletCreation(created, relayed.hash);
+      const connected = await kit.connectWallet({ keyId: created.keyIdBase64 });
+      const contractId = connected.contractId || created.contractId;
+      setOwner({ kind: 'passkey', contractId, keyId: created.keyIdBase64 });
+      setFunded(null);
+      setLive(null);
+      setNotice({
+        label: 'Passkey wallet deployed on Testnet: the relayer paid the fee',
+        tx: relayed.hash,
+        extra: `Your smart account ${contractId} is controlled by your passkey. No seed phrase, no extension.`,
+      });
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -316,8 +374,37 @@ export function MandateConsole({
     return { value: result.unwrap() as T, hash };
   }
 
-  /// Fund the owner account: XLM from Stellar Friendbot, the USDC trustline
-  /// signed in this tab, then 0.15 Testnet USDC from the engine faucet.
+  /// Sign a mandate call with the passkey in the browser and relay it. The
+  /// passkey signs the auth entries; the engine relayer signs the envelope and
+  /// pays the fee.
+  async function signWithPasskey<T>(
+    ownerPasskey: Extract<Owner, { kind: 'passkey' }>,
+    config: Cfg,
+    build: (client: MandateClient) => Promise<AssembledTransaction<ContractResult<T>>>,
+  ): Promise<string> {
+    const client = new MandateClient({
+      contractId: config.contractId,
+      networkPassphrase: config.networkPassphrase,
+      rpcUrl: config.rpcUrl,
+    });
+    let tx: AssembledTransaction<ContractResult<T>>;
+    try {
+      tx = await build(client);
+    } catch (cause) {
+      throw new Error(chainMessage(cause));
+    }
+    const kit = passkeyKit({ rpcUrl: config.rpcUrl, networkPassphrase: config.networkPassphrase });
+    await kit.sign(tx);
+    const payload = relayPayloadFromAssembled(tx);
+    const relayed = await relayToEngine(engineUrl, payload);
+    void ownerPasskey;
+    return relayed.hash;
+  }
+
+  /// Fund the owner account. Device key: XLM from Stellar Friendbot, the USDC
+  /// trustline signed in this tab, then 0.15 Testnet USDC from the engine
+  /// faucet. Passkey smart account: 0.15 Testnet USDC straight from the faucet
+  /// (a smart account needs no XLM: the relayer pays fees).
   async function fundOwner() {
     if (!owner) return;
     setBusy('fund');
@@ -325,7 +412,24 @@ export function MandateConsole({
     setNotice(null);
     try {
       const config = await getCfg();
-      const account = owner.publicKey();
+      const account = ownerAddress;
+      const deviceKey = owner.kind === 'device' ? owner.keypair : null;
+      if (!deviceKey) {
+        const usd = await fetch(`${engineUrl}/api/faucet`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ account }),
+        });
+        const usdBody = (await usd.json().catch(() => ({}))) as { usdc?: string; usdcTx?: string; message?: string; error?: string };
+        if (!usd.ok || !usdBody.usdcTx) throw new Error(usdBody.message ?? usdBody.error ?? `The faucet answered ${usd.status}.`);
+        setFunded({ usdc: usdBody.usdc ?? '0', usdcTx: usdBody.usdcTx, trustTx: '' });
+        setNotice({
+          label: 'Passkey smart account funded from the Testnet faucet',
+          tx: usdBody.usdcTx,
+          extra: `${usdc(usdBody.usdc)} Testnet USDC sent to your smart account. No XLM needed: the relayer pays fees.`,
+        });
+        return;
+      }
       const fb = await fetch(`${engineUrl}/api/faucet/friendbot`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -347,7 +451,7 @@ export function MandateConsole({
           .addOperation(Operation.changeTrust({ asset: new Asset('USDC', config.usdcIssuer) }))
           .setTimeout(60)
           .build();
-        tx.sign(owner);
+        tx.sign(deviceKey);
         const sub = await fetch(`${HORIZON_TESTNET}/transactions`, {
           method: 'POST',
           headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -391,20 +495,22 @@ export function MandateConsole({
       const config = await getCfg();
       const agent = agentAddr.trim();
       const expiresAt = Math.floor(Date.now() / 1000) + Math.round(minutes * 60);
-      const { hash } = await sendSigned<unknown>(owner, config, (client) =>
-        client.set_mandate({
-          principal: owner.publicKey(),
-          agent,
-          per_job_cap: BigInt(jobUnits!),
-          per_day_cap: BigInt(dayUnits!),
-          total_budget: BigInt(budgetUnits!),
-          expires_at: BigInt(expiresAt),
-          allowed_seller: allowedSeller.trim(),
-        }),
-      );
+      const args = {
+        principal: ownerAddress,
+        agent,
+        per_job_cap: BigInt(jobUnits!),
+        per_day_cap: BigInt(dayUnits!),
+        total_budget: BigInt(budgetUnits!),
+        expires_at: BigInt(expiresAt),
+        allowed_seller: allowedSeller.trim(),
+      };
+      const hash =
+        owner.kind === 'device'
+          ? (await sendSigned<unknown>(owner.keypair, config, (client) => client.set_mandate(args))).hash
+          : await signWithPasskey(owner, config, (client) => client.set_mandate(args));
       await fetchState(agent).catch(() => null);
       setNotice({
-        label: 'Mandate approved on chain: signed in your browser with your owner key',
+        label: `Mandate approved on chain: signed in your browser with your ${owner.kind === 'passkey' ? 'passkey' : 'owner key'}`,
         tx: hash,
         extra: `${usdc(budgetUnits)} USDC budget · ${usdc(dayUnits)} USDC per day · ${usdc(jobUnits)} USDC per job`,
       });
@@ -424,14 +530,17 @@ export function MandateConsole({
     setNotice(null);
     try {
       const config = await getCfg();
-      const { value, hash } = await sendSigned<bigint>(owner, config, (client) =>
-        client.revoke({ principal: owner.publicKey(), agent }),
-      );
+      const returned = live?.remaining;
+      const args = { principal: ownerAddress, agent };
+      const hash =
+        owner.kind === 'device'
+          ? (await sendSigned<bigint>(owner.keypair, config, (client) => client.revoke(args))).hash
+          : await signWithPasskey(owner, config, (client) => client.revoke(args));
       await fetchState(agent).catch(() => null);
       setNotice({
-        label: 'Mandate revoked: signed in your browser, unspent budget returned to your owner account',
+        label: `Mandate revoked: signed in your browser with your ${owner.kind === 'passkey' ? 'passkey' : 'owner key'}; unspent budget returned to your owner account`,
         tx: hash,
-        extra: `${usdc(String(value ?? '0'))} USDC came back to your owner account`,
+        extra: `${usdc(returned)} USDC came back to your owner account`,
       });
     } catch (cause) {
       setError(friendly(cause));
@@ -442,7 +551,7 @@ export function MandateConsole({
 
   const mandate = live?.mandate ?? null;
   const active = Boolean(live?.active);
-  const isMyMandate = Boolean(owner && mandate && mandate.principal === owner.publicKey());
+  const isMyMandate = Boolean(owner && mandate && mandate.principal === ownerAddress);
   const statusChip = !mandate
     ? null
     : mandate.revoked
@@ -462,22 +571,60 @@ export function MandateConsole({
             <h3 className="h3">Your owner account</h3>
           </div>
           <p className="text-[15px] leading-relaxed text-fg-2">
-            No wallet extension and no seed phrase. This tab makes a Stellar owner key; the browser signs the mandate
-            calls with it. If you refresh the tab, the key stays in this session.
+            No wallet extension and no seed phrase. A passkey (Touch ID, Face ID or a security key) controls a smart
+            account on Stellar. The browser signs each mandate call with the passkey and the engine relayer pays the fee.
           </p>
-          {!owner ? (
-            <button type="button" className="btn btn-sm self-start" onClick={createOwner} disabled={busy !== null}>
-              <Icon name="key" className="h-4 w-4" />
-              Create owner account
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={`btn btn-sm ${mode === 'passkey' ? 'btn-ref' : ''}`}
+              onClick={() => switchMode('passkey')}
+              disabled={busy !== null || owner !== null}
+            >
+              Passkey
             </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${mode === 'device' ? 'btn-ref' : ''}`}
+              onClick={() => switchMode('device')}
+              disabled={busy !== null || owner !== null}
+            >
+              Device key
+            </button>
+          </div>
+          {!owner ? (
+            mode === 'passkey' ? (
+              <>
+                <button type="button" className="btn btn-sm self-start" onClick={() => void createPasskeyOwner()} disabled={busy !== null || !canPasskey}>
+                  <Icon name="key" className="h-4 w-4" />
+                  {busy === 'owner' ? 'Waiting for your passkey…' : 'Create passkey owner'}
+                </button>
+                <p className="text-[13px] leading-relaxed text-fg-3">
+                  {canPasskey
+                    ? 'Your browser asks for a passkey. The passkey makes a smart account (a C… contract); the engine relayer submits the deploy and pays the fee.'
+                    : 'Passkeys need http://localhost:3000 (or https). Open the page on localhost, or use a device key.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn btn-sm self-start" onClick={createOwner} disabled={busy !== null}>
+                  <Icon name="key" className="h-4 w-4" />
+                  Create device key
+                </button>
+                <p className="text-[13px] leading-relaxed text-fg-3">
+                  The tab makes a Stellar owner key (kept in this session). It is signed in the browser and pays its own fees
+                  with XLM from Friendbot.
+                </p>
+              </>
+            )
           ) : (
             <>
               <label className={FIELD}>
-                Owner public key (your account)
-                <input className="input font-mono !text-[12.5px]" aria-label="Owner public key" readOnly value={owner.publicKey()} spellCheck={false} />
+                {owner.kind === 'passkey' ? 'Passkey smart account (your account)' : 'Device public key (your account)'}
+                <input className="input font-mono !text-[12.5px]" aria-label="Owner public key" readOnly value={ownerAddress} spellCheck={false} />
               </label>
               <div className="flex flex-wrap gap-2.5">
-                <button type="button" className="btn btn-sm" onClick={() => void copy(owner.publicKey(), 'owner')}>
+                <button type="button" className="btn btn-sm" onClick={() => void copy(ownerAddress, 'owner')}>
                   {copied === 'owner' ? 'Address copied' : 'Copy owner address'}
                 </button>
                 {!funded ? (
@@ -486,18 +633,19 @@ export function MandateConsole({
                   </button>
                 ) : null}
                 <button type="button" className="btn btn-sm" onClick={createOwner} disabled={busy !== null}>
-                  New owner key
+                  New owner
                 </button>
               </div>
               {funded ? (
                 <p className="text-[13px] leading-relaxed text-fg-3">
-                  Funded: {usdc(funded.usdc)} Testnet USDC (tx <Hash value={funded.usdcTx} kind="tx" head={8} tail={6} />) + XLM
-                  from Friendbot.
+                  Funded: {usdc(funded.usdc)} Testnet USDC (tx <Hash value={funded.usdcTx} kind="tx" head={8} tail={6} />)
+                  {owner.kind === 'device' ? ' + XLM from Friendbot.' : '.'}
                 </p>
               ) : (
                 <p className="text-[13px] leading-relaxed text-fg-3">
-                  The faucet gives XLM from Stellar Friendbot and 0.15 Testnet USDC from the recorded buyer account. The
-                  browser adds the USDC trustline itself.
+                  {owner.kind === 'passkey'
+                    ? 'The faucet sends 0.15 Testnet USDC to your smart account. No XLM needed: the relayer pays fees.'
+                    : 'The faucet gives XLM from Stellar Friendbot and 0.15 Testnet USDC from the recorded buyer account. The browser adds the USDC trustline itself.'}
                 </p>
               )}
             </>
@@ -594,8 +742,9 @@ export function MandateConsole({
             </p>
           ) : null}
           <p className="text-[13px] leading-relaxed text-fg-3">
-            Your browser builds <code className="font-mono text-[12.5px]">set_mandate</code>, signs it with the owner key
-            and sends it to Stellar Testnet. The engine does not sign this call.
+            {owner?.kind === 'passkey'
+              ? 'Your browser asks for your passkey, signs the set_mandate auth entry, and the engine relayer submits it to Stellar Testnet and pays the fee.'
+              : 'Your browser builds set_mandate, signs it with the owner key and sends it to Stellar Testnet. The engine does not sign this call.'}
           </p>
         </section>
 

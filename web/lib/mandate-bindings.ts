@@ -210,23 +210,9 @@ export interface Client {
   dispute_delivery: ({agent, job_id, dispute_hash, offer_bps}: {agent: string, job_id: u64, dispute_hash: Buffer, offer_bps: u32}, options?: MethodOptions) => Promise<AssembledTransaction<Result<void>>>
 
 }
+// The browser never deploys the mandate contract, so the generated `deploy`
+// helper is left out here (its SDK 17 signature differs from the browser SDK).
 export class Client extends ContractClient {
-  static async deploy<T = Client>(
-        /** Constructor/Initialization Args for the contract's `__constructor` method */
-        {token, escrow}: {token: string, escrow: string},
-    /** Options for initializing a Client as well as for calling a method, with extras specific to deploying. */
-    options: MethodOptions &
-      Omit<ContractClientOptions, "contractId"> & {
-        /** The hash of the Wasm blob, which must already be installed on-chain. */
-        wasmHash: Buffer | string;
-        /** Salt used to generate the contract's ID. Passed through to {@link Operation.createCustomContract}. Default: random. */
-        salt?: Buffer | Uint8Array;
-        /** The format used to decode `wasmHash`, if it's provided as a string. */
-        format?: "hex" | "base64";
-      }
-  ): Promise<AssembledTransaction<T>> {
-    return ContractClient.deploy({token, escrow}, options)
-  }
   constructor(public readonly options: ContractClientOptions) {
     super(
       new ContractSpec([ "AAAAAQAAAGJGaXhlZCBhZGRyZXNzZXMgb2YgdGhlIGRlcGxveW1lbnQ6IHRoZSBwYXltZW50IHRva2VuIGFuZCB0aGUgZXNjcm93IHRoaXMKbWFuZGF0ZSBtYXkgb3BlbiBqb2JzIGluLgAAAAAAAAAAAAZDb25maWcAAAAAAAIAAAAAAAAABmVzY3JvdwAAAAAAEwAAAAAAAAAFdG9rZW4AAAAAAAAT",
