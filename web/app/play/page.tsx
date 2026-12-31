@@ -8,6 +8,10 @@ import { Chip, Hash, Notice, PageHero, PanelHead, Section, SectionHead } from '@
 import { snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
+export const metadata = {
+  title: 'Sandbox',
+  description: 'Propose any award as a corrupt referee and watch the contract rules pull it back inside the offers.',
+};
 
 const CHECKS: [IconName, string, string][] = [
   ['braces', 'json', 'schema satisfied'],

@@ -9,6 +9,10 @@ import { amount, pct } from '@/lib/format';
 import { snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
+export const metadata = {
+  title: 'Arbiters',
+  description: 'Who may rule on a dispute, and what the contract stops them from doing.',
+};
 
 const BOUNDS: [IconName, string, string][] = [
   ['key', 'One signer', 'Only the arbiter recorded on the job can call resolve, and it must authorise the call itself.'],

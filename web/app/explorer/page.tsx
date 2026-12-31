@@ -5,6 +5,10 @@ import { Chip, Hash, NoSnapshot, PageHero, PanelHead, StateChip } from '@/compon
 import { actorLabel, snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
+export const metadata = {
+  title: 'Explorer',
+  description: 'Every recorded job and every on-chain step, with its Stellar Testnet transaction.',
+};
 
 export default function ExplorerPage() {
   const snapshot = snapshotSafe();

@@ -8,6 +8,10 @@ import { dateTime, heading } from '@/lib/format';
 import { snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
+export const metadata = {
+  title: 'Dispute cases',
+  description: 'The recorded disputes: the terms, the evidence, the answer and the rule arithmetic.',
+};
 
 const CHECKING: [string, string][] = [
   ['Hash the terms', 'Hash the terms file with SHA-256 over canonical JSON. It must equal the job\'s termsHash.'],
