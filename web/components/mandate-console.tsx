@@ -180,6 +180,9 @@ function friendly(error: unknown): string {
   if (/NotPrincipal/.test(message)) return 'Only the principal (your owner key) can revoke this mandate.';
   if (/trustline/i.test(message)) return 'The owner account needs a USDC trustline first. Press "Fund from testnet faucet" again.';
   if (/^relay |engine\/\.env|not the Bound engine/i.test(message)) return message.slice(0, 300);
+  if (/Could not resolve a wallet/i.test(message)) {
+    return 'This browser has no smart account for that passkey. Pick another passkey, or create a new passkey owner.';
+  }
   if (/NotAllowedError|timed out|abort|passkey|WebAuthn|credential/i.test(message)) {
     return 'The passkey prompt was cancelled or timed out. Press the button again and approve with your passkey (passkeys need http://localhost:3000, not 127.0.0.1).';
   }
@@ -389,6 +392,26 @@ export function MandateConsole({
         tx: relayed.hash,
         extra: `Your smart account ${contractId} is controlled by your passkey. No seed phrase, no extension.`,
       });
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /// Come back to a passkey owner after a reload or in a new tab. The kit keeps
+  /// the account address in this browser; the passkey proves who owns it.
+  async function reconnectPasskeyOwner() {
+    setBusy('owner');
+    setError(null);
+    setNotice(null);
+    try {
+      const config = await getCfg();
+      const kit = passkeyKit({ rpcUrl: config.rpcUrl, networkPassphrase: config.networkPassphrase });
+      const connected = await kit.connectWallet();
+      setOwner({ kind: 'passkey', contractId: connected.contractId, keyId: connected.keyIdBase64 });
+      setFunded(null);
+      setLive(null);
     } catch (cause) {
       setError(friendly(cause));
     } finally {
@@ -758,6 +781,16 @@ export function MandateConsole({
                   <Icon name="key" className="h-4 w-4" />
                   {busy === 'owner' ? 'Waiting for your passkey…' : 'Create passkey owner'}
                 </button>
+                {canPasskey ? (
+                  <button
+                    type="button"
+                    className="link inline-flex cursor-pointer items-center self-start text-left text-[13.5px]"
+                    onClick={() => void reconnectPasskeyOwner()}
+                    disabled={busy !== null}
+                  >
+                    Use my existing passkey
+                  </button>
+                ) : null}
                 <p className="text-[13px] leading-relaxed text-fg-3">
                   {canPasskey
                     ? 'Your browser asks for a passkey. The passkey makes a smart account (a C… contract); the engine relayer submits the deploy and pays the fee.'
