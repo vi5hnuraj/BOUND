@@ -25,3 +25,20 @@
 {"at":"2026-12-30T11:37:49.864Z","jobId":5,"actor":"seller","action":"delivered release notes","tx":"7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267"}
 {"at":"2026-12-30T11:37:54.250Z","jobId":5,"actor":"agent","action":"accepted the delivery as the mandate contract","tx":"aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d"}
 {"at":"2026-12-30T11:38:08.265Z","jobId":5,"actor":"seller","action":"withdrew 0.24 USDC","tx":"16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3"}
+{"at":"2026-12-31T10:02:14.487Z","jobId":0,"actor":"agent","action":"paid 0.01 USDC through the mandate for a paid API call (x402-style)","tx":"99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a"}
+{"at":"2026-12-31T10:02:14.789Z","jobId":1,"actor":"agent","action":"paid 0.01 USDC for a paid API call (x402-style) on job 1","tx":"99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a"}
+{"at":"2026-12-31T10:02:19.749Z","jobId":6,"actor":"agent","action":"created and funded the job through the agent mandate","tx":"6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d"}
+{"at":"2026-12-31T10:02:23.620Z","jobId":6,"actor":"seller","action":"delivered release notes","tx":"875b4c5612447206753c3aea48a0913934e8d3a1a9692038e6c96e190cd08c6e"}
+{"at":"2026-12-31T10:02:30.534Z","jobId":6,"actor":"agent","action":"accepted the delivery as the mandate contract","tx":"b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45"}
+{"at":"2026-12-31T10:02:44.512Z","jobId":6,"actor":"seller","action":"withdrew 0.24 USDC","tx":"301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05"}
+{"at":"2026-12-31T10:03:28.728Z","jobId":6,"actor":"principal","action":"closed the expired mandate; 0.24 USDC unspent returned","tx":"94b7f3a5a52941c71f6c0f4522b67a8cb11e684f090d7bf931e354fdb3888ab4"}
+{"at":"2026-12-31T10:21:43.224Z","jobId":0,"actor":"principal","action":"gave agent key GDSKY3… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job","tx":"e97d24c1461ba5135ac034c83f8e377c6cdf88ddd6f67389646236f243c31ed3"}
+{"at":"2026-12-31T10:22:14.902Z","jobId":0,"actor":"principal","action":"gave agent key GDY62B… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job","tx":"1cff32172fcdf4aedc1361d104887f03df53c446040cbaaf30d4284241e9a1b6"}
+{"at":"2026-12-31T10:23:53.230Z","jobId":0,"actor":"principal","action":"gave agent key GDQNZK… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job","tx":"4a1c0ba701456f2d4df8cb5ad7342ae17b724211cea9ee0691ddcb54b94ab7d5"}
+{"at":"2026-12-31T10:25:09.610Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GDSKY3…; 0.10 USDC unspent returned","tx":"783643d4487667db6ce42ccb09ceab242466a956b7401943a24041731f8e962e"}
+{"at":"2026-12-31T10:25:20.535Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GDY62B…; 0.10 USDC unspent returned","tx":"98293090dd18b73da81bba4d051c5721e92c97c6a036c1cd87d2f2a7acddba62"}
+{"at":"2026-12-31T10:25:28.746Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GDQNZK…; 0.10 USDC unspent returned","tx":"718a5aa54cda2b70c56f93379a0dbbdb38879b7164b13249ee37aae2843e0b11"}
+{"at":"2026-12-31T10:26:09.267Z","jobId":0,"actor":"principal","action":"gave agent key GDCS77… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job","tx":"b2ca7027e56d2e312c3153d43516d43bd5934c80ede7ba3ac8bb194be24d84da"}
+{"at":"2026-12-31T10:26:18.055Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GDCS77…; 0.10 USDC unspent returned","tx":"eff4137642477cba1b560a3e957457be277d53c0b0f862464c60699d37a426ba"}
+{"at":"2026-12-31T10:27:58.370Z","jobId":0,"actor":"principal","action":"gave agent key GBTWCM… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job","tx":"77564601a25d553a62277d1b6764d70b1199ab98b5d2c78a6b68d12ffe0229bb"}
+{"at":"2026-12-31T10:28:09.659Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GBTWCM…; 0.10 USDC unspent returned","tx":"ac1061ab7a7c56914fd6abc1b41a34f5d7e43d59dd09543e924e404225b760cb"}

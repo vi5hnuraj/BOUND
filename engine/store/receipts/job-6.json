@@ -1,0 +1,129 @@
+{
+  "jobId": 6,
+  "flow": "accept",
+  "title": "Mobile-app release notes, batch 03",
+  "amount": "0.25",
+  "amountUnits": "2500000",
+  "buyer": "CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T",
+  "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+  "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+  "state": "Settled",
+  "createdAt": "2026-12-31T10:03:32.473Z",
+  "terms": {
+    "title": "Mobile-app release notes, batch 03",
+    "deliverableSpec": "A Markdown file with release notes for three fixes: login timeout, offline sync and export.",
+    "acceptanceCriteria": [
+      {
+        "id": "c1",
+        "text": "The notes cover the login timeout fix",
+        "weight": 40,
+        "check": {
+          "type": "contains",
+          "all": [
+            "Login timeout"
+          ]
+        }
+      },
+      {
+        "id": "c2",
+        "text": "The notes cover offline sync and export",
+        "weight": 60,
+        "check": {
+          "type": "contains",
+          "all": [
+            "Offline sync",
+            "Export"
+          ]
+        }
+      }
+    ],
+    "amount": "0.25",
+    "currency": "USDC",
+    "buyer": "CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T",
+    "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+  },
+  "termsHash": "e57cc7797b78c43aff6988d1b4bbfd85a7539790e4a0ab968391f6627720d453",
+  "deliverable": {
+    "text": "# Release notes — mobile app, batch 03\n\n## Login timeout\nThe sign-in screen now waits 30 seconds before it asks for a new code.\n\n## Offline sync\nDrafts saved without a connection upload in order when the app comes back online.\n\n## Export\nThe export button now writes one CSV file per workspace.\n",
+    "hash": "f58de41aa8f189f458f22a2b81f0bd4731a993b5d7415e54caf1bc502120e5e5"
+  },
+  "disputeHash": null,
+  "responseHash": null,
+  "steps": [
+    {
+      "step": "create_job (mandate)",
+      "actor": "agent",
+      "label": "create_job (mandate)",
+      "tx": "6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d",
+      "ledger": 6537535,
+      "at": "2026-12-31T10:02:19.749Z"
+    },
+    {
+      "step": "deliver",
+      "actor": "seller",
+      "label": "deliver",
+      "tx": "875b4c5612447206753c3aea48a0913934e8d3a1a9692038e6c96e190cd08c6e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/875b4c5612447206753c3aea48a0913934e8d3a1a9692038e6c96e190cd08c6e",
+      "ledger": 6537536,
+      "at": "2026-12-31T10:02:23.620Z"
+    },
+    {
+      "step": "accept_delivery (mandate)",
+      "actor": "agent",
+      "label": "accept_delivery (mandate)",
+      "tx": "b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45",
+      "ledger": 6537537,
+      "at": "2026-12-31T10:02:30.534Z"
+    },
+    {
+      "step": "withdraw",
+      "actor": "seller",
+      "label": "withdraw",
+      "tx": "301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05",
+      "ledger": 6537540,
+      "at": "2026-12-31T10:02:44.512Z"
+    }
+  ],
+  "withdrawals": {
+    "seller": "2437500",
+    "sellerTx": "301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05"
+  },
+  "mandate": {
+    "principal": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+    "agent": "GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW",
+    "perJobCap": "2500000",
+    "perDayCap": "3000000",
+    "totalBudget": "5000000",
+    "spent": "2600000",
+    "daySpent": "2600000",
+    "unspentReturned": "2400000",
+    "expiresAt": 1798711396,
+    "setTx": "7cfafa1663df8f839d82cef273f4be206d21a8b49c1aeb6842d8971ff34db965",
+    "payTx": "99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a",
+    "createTx": "6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d",
+    "acceptTx": "b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45",
+    "closeExpiredTx": "94b7f3a5a52941c71f6c0f4522b67a8cb11e684f090d7bf931e354fdb3888ab4",
+    "revoked": true,
+    "refusals": [
+      "create_job: 0.26 USDC job (per-job cap is 0.25 USDC) -> AbovePerJobCap (#12)",
+      "create_job: 0.10 USDC job to a seller that is not on the allowed list -> SellerNotAllowed (#14)",
+      "pay_seller: 0.26 USDC paid API call (per-job cap is 0.25 USDC) -> AbovePerJobCap (#12)",
+      "create_job: 0.10 USDC job after 0.26 USDC spent today (daily cap is 0.30 USDC) -> AboveDailyCap (#20)",
+      "create_job: 0.10 USDC job by the agent key after the mandate expired -> MandateExpired (#10)",
+      "pay_seller: 0.01 USDC paid API call by the agent key after the mandate expired -> MandateExpired (#10)"
+    ],
+    "x402": {
+      "resource": "http://127.0.0.1:8798/paid/rule-analysis?jobId=1",
+      "price": "100000",
+      "payTx": "99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a",
+      "payLedger": 6537534,
+      "challenge": 402,
+      "paid": 200,
+      "replay": 402,
+      "paidTo": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+    }
+  }
+}
