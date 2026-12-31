@@ -69,3 +69,12 @@
 {"at":"2026-12-31T12:29:33.987Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CCBUDQ… with 0.05 Testnet USDC","tx":"94fc7c8831d569120a9e10a25c4cd44657cb563c06d49b9565ff7aacd4e13a85"}
 {"at":"2026-12-31T12:29:44.304Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"33afa50b823ce054af2c1f5b59ed23cb0a874ac1a357fd133cfd207917e0b626"}
 {"at":"2026-12-31T12:29:49.282Z","jobId":0,"actor":"owner","action":"owner approved pair H6RJ-QTKQ for agent Scout","tx":"33afa50b823ce054af2c1f5b59ed23cb0a874ac1a357fd133cfd207917e0b626"}
+{"at":"2026-12-31T14:12:19.560Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CDQSFK… with 0.05 Testnet USDC","tx":"1e14d21c93230f822d2cff0851698a2cddc49e2ac5f1fb937f2d7d507fdf15d5"}
+{"at":"2026-12-31T14:12:28.365Z","jobId":7,"actor":"buyer","action":"job created and funded through the engine API","tx":"b4fc787e0fa9cf541aa53f7e8e717581d08f2080fc99e0dfb9dd65c830215182"}
+{"at":"2026-12-31T14:12:34.056Z","jobId":7,"actor":"seller","action":"delivered through the engine API","tx":"d1d8a832a8d18028fb18ddf2035d86f845d7c78757f97ddaeb1557ad8c26cb7f"}
+{"at":"2026-12-31T14:12:39.075Z","jobId":7,"actor":"buyer","action":"accepted the delivery","tx":"db264c29ffa66b41079c4d2c7a15da1b009182b8621f783d922579827ecfbe2c"}
+{"at":"2026-12-31T14:12:44.751Z","jobId":7,"actor":"seller","action":"withdrew 0.03 USDC","tx":"6f8c5a644bcba3249805e1844df6c581ce63887704b187c1b7cf7d5a1edb6cab"}
+{"at":"2026-12-31T14:14:03.469Z","jobId":0,"actor":"owner","action":"passkey wallet deployed (relayer paid the fee)","tx":"839d0a551508a9674259e14d3e24a6fd8567506750e0365269bac2637d58ddbd"}
+{"at":"2026-12-31T14:14:13.855Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CCXBXP… with 0.05 Testnet USDC","tx":"f8c15a9d5d61904301b2ff92aea2fb1f1c8f32b53034ce88d1a80cb5f7913969"}
+{"at":"2026-12-31T14:14:23.551Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"b8533cd59ae1b76a0a7634368631ce7e6a9820ee5cbf35a57de97f104edef63e"}
+{"at":"2026-12-31T14:14:33.939Z","jobId":0,"actor":"owner","action":"passkey owner signed revoke (relayer paid the fee)","tx":"cfb86e367cc4823c9db1e1bf61baa728442ce835ed55a43796209bf8cbc3888f"}
