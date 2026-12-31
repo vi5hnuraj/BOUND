@@ -1,90 +1,112 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 
-import { getSnapshot } from '@/lib/store';
-import type { Snapshot } from '@/lib/types';
+import { when } from '@/lib/format';
+import { snapshotSafe } from '@/lib/view';
 
 import { Hash, Wordmark } from './ui';
 
-const NAV = [
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/demo', label: 'Demo' },
-  { href: '/play', label: 'Sandbox' },
-  { href: '/agents', label: 'Agents' },
-  { href: '/cases', label: 'Cases' },
-  { href: '/explorer', label: 'Explorer' },
-  { href: '/arbiters', label: 'Arbiters' },
-  { href: '/quote', label: 'Quote' },
-  { href: '/console', label: 'Console' },
+const COLUMNS: { title: string; links: [string, string][] }[] = [
+  {
+    title: 'Jobs',
+    links: [
+      ['/dashboard', 'Dashboard'],
+      ['/explorer', 'Job explorer'],
+      ['/dashboard/new', 'Open a job'],
+      ['/proof/1', 'Example receipt'],
+    ],
+  },
+  {
+    title: 'Disputes',
+    links: [
+      ['/cases', 'Dispute cases'],
+      ['/arbiters', 'Arbiters'],
+      ['/demo', 'Recorded live run'],
+    ],
+  },
+  {
+    title: 'Try it',
+    links: [
+      ['/play', 'Sandbox'],
+      ['/quote', 'Quote'],
+      ['/agents', 'Agents'],
+      ['/console', 'Machine interface'],
+    ],
+  },
 ];
 
-export function Header() {
-  return (
-    <header className="sticky top-0 z-30 border-b bg-ink/80 backdrop-blur hairline">
-      <div className="wrap flex h-16 items-center gap-6">
-        <Link href="/" aria-label="Bound home" className="shrink-0">
-          <Wordmark />
-        </Link>
-        <nav aria-label="Main" className="ml-auto hidden min-w-0 items-center gap-0.5 text-[13.5px] text-fg-2 lg:flex">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="inline-flex shrink-0 items-center px-2.5 py-2 transition-colors hover:text-fg">
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <Link href="/dashboard/new" className="btn btn-primary hidden xl:inline-flex">
-          Open a job
-        </Link>
-      </div>
-      <nav aria-label="Main mobile" className="wrap flex gap-1 overflow-x-auto border-t px-2 py-1.5 text-[13px] text-fg-2 hairline lg:hidden">
-        {NAV.map((item) => (
-          <Link key={item.href} href={item.href} className="shrink-0 px-2.5 py-1 hover:text-fg">
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-    </header>
-  );
-}
-
 export function Footer() {
-  let snapshot: Snapshot | null;
-  try {
-    snapshot = getSnapshot();
-  } catch {
-    snapshot = null;
-  }
+  const snapshot = snapshotSafe();
+  const paused = snapshot?.config.newJobsPaused ?? false;
+
   return (
-    <footer className="mt-24 border-t hairline">
-      <div className="wrap grid gap-8 py-12 md:grid-cols-[1.2fr_1fr_1fr]">
-        <div className="flex flex-col gap-3">
-          <Wordmark size={18} />
-          <p className="max-w-sm text-[14px] text-fg-3">
+    <footer className="border-t border-line">
+      <div className="wrap grid gap-x-8 gap-y-12 py-16 sm:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="flex flex-col items-start gap-5 sm:col-span-3 lg:col-span-1">
+          <Wordmark size={20} />
+          <p className="max-w-sm text-[15px] leading-relaxed text-fg-2">
             Bounded settlement for agent-to-agent commerce: payment into escrow, proof of delivery and dispute settlement by
             published rule, in stablecoins on Stellar.
           </p>
+          <dl className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-2 text-[14px]">
+            <dt className="text-fg-3">escrow</dt>
+            <dd>{snapshot ? <Hash value={snapshot.contractId} kind="address" /> : '—'}</dd>
+            <dt className="text-fg-3">network</dt>
+            <dd className="text-fg-2">Stellar Testnet</dd>
+            <dt className="text-fg-3">token</dt>
+            <dd className="text-fg-2">USDC</dd>
+            <dt className="text-fg-3">model</dt>
+            <dd className="font-mono text-[12.5px] text-fg-2">{snapshot?.engineModel ?? 'rules-bounded/1'}</dd>
+          </dl>
         </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
-          <dt className="label self-center">escrow</dt>
-          <dd>{snapshot ? <Hash value={snapshot.contractId} kind="address" /> : '—'}</dd>
-          <dt className="label self-center">network</dt>
-          <dd className="font-mono text-fg-2">Stellar Testnet</dd>
-          <dt className="label self-center">token</dt>
-          <dd className="font-mono text-fg-2">USDC</dd>
-          <dt className="label self-center">model</dt>
-          <dd className="font-mono text-fg-2">{snapshot?.engineModel ?? 'rules-bounded/1'}</dd>
-        </dl>
-        <div className="flex flex-col gap-2 text-[14px] text-fg-2">
-          <Link className="link w-fit" href="/console">
-            Machine interface
-          </Link>
-          <Link className="link w-fit" href="/explorer">
-            Job explorer
-          </Link>
-          <Link className="link w-fit" href="/proof/1">
-            Example receipt
-          </Link>
-          <p className="mt-2 text-[12px] text-fg-3">Testnet only · MIT licensed</p>
+        {COLUMNS.map((column) => (
+          <nav key={column.title} aria-label={column.title} className="flex flex-col gap-4">
+            <p className="text-[15px] font-medium">{column.title}</p>
+            <ul className="flex flex-col gap-3">
+              {column.links.map(([href, label]) => (
+                <li key={href}>
+                  <Link href={href} className="text-[15px] text-fg-2 transition-colors hover:text-ref">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+
+      <div
+        className="waves mx-auto overflow-hidden border-t border-line bg-ink-2"
+        style={
+          {
+            width: 'min(calc(100% - 2 * var(--rail)), calc(var(--page) - 2px))',
+            '--wave': 'linear-gradient(var(--texture), var(--texture))',
+          } as CSSProperties
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-5 px-[var(--gutter)] py-7">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[14.5px] text-fg-3">
+            <span>MIT licensed · Testnet only</span>
+            {snapshot ? (
+              <span className="inline-flex items-center gap-2.5 text-fg">
+                <span className={`h-2.5 w-2.5 rounded-full ring-4 ${paused ? 'bg-pip ring-pip/20' : 'bg-ref ring-ref/20'}`} aria-hidden />
+                {paused ? 'New jobs paused' : 'Open to new jobs'}
+                <span className="text-fg-3">as of {when(Math.floor(Date.parse(snapshot.generatedAt) / 1000))}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/demo" className="btn">
+              Recorded run
+            </Link>
+            <Link href="/dashboard/new" className="btn btn-primary">
+              Open a job
+            </Link>
+          </div>
         </div>
+        <p aria-hidden className="emboss px-[var(--gutter)] pb-[clamp(20px,4vw,56px)] pt-[clamp(24px,5vw,72px)] text-center text-[clamp(76px,23vw,338px)]">
+          BOUND
+        </p>
       </div>
     </footer>
   );
