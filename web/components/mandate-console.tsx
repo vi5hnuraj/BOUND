@@ -68,6 +68,24 @@ type Owner =
   | { kind: 'device'; keypair: Keypair }
   | { kind: 'passkey'; contractId: string; keyId: string };
 
+/// A pairing request from the engine (engine/src/pairs.ts). An agent asks with
+/// a short code; the owner opens /agents/pair/<CODE> and approves with a passkey.
+type Pair = {
+  code: string;
+  agent: string;
+  name: string;
+  role: string;
+  totalBudget: string;
+  perJobCap: string;
+  perDayCap: string;
+  expiresInSeconds: number;
+  allowedSeller: string | null;
+  status: 'pending' | 'approved' | 'cancelled' | 'expired';
+  requestExpiresAt: string;
+  tx?: string;
+  principal?: string;
+};
+
 const G_ADDRESS = /^G[A-Z2-7]{55}$/;
 const FIELD = 'flex flex-col gap-2 text-[14px] text-fg-2';
 const OWNER_STORE = 'bound.owner.secret';
@@ -106,6 +124,15 @@ function toUnits(value: string, decimals = 7): string | null {
   const [whole, frac = ''] = clean.split('.');
   if (frac.length > decimals) return null;
   return (BigInt(whole!) * 10n ** BigInt(decimals) + BigInt((frac + '0'.repeat(decimals)).slice(0, decimals))).toString();
+}
+
+/// "2500000" (units) → "0.25", without floating point.
+function fromUnits(units: string, decimals = 7): string {
+  const n = BigInt(units);
+  const base = 10n ** BigInt(decimals);
+  const whole = n / base;
+  const frac = (n % base).toString().padStart(decimals, '0').replace(/0+$/, '');
+  return frac ? `${whole}.${frac}` : whole.toString();
 }
 
 function usdc(units: string | undefined | null, places = 2): string {
@@ -167,10 +194,12 @@ export function MandateConsole({
   engineUrl,
   defaultSeller,
   defaultAgent,
+  pairCode,
 }: {
   engineUrl: string;
   defaultSeller: string;
   defaultAgent: string;
+  pairCode?: string;
 }) {
   const [owner, setOwner] = useState<Owner | null>(null);
   const [mode, setMode] = useState<'passkey' | 'device'>('passkey');
@@ -184,7 +213,10 @@ export function MandateConsole({
   const [perDayCap, setPerDayCap] = useState('0.05');
   const [expiryMinutes, setExpiryMinutes] = useState('30');
   const [allowedSeller, setAllowedSeller] = useState(defaultSeller);
-  const [busy, setBusy] = useState<'owner' | 'fund' | 'key' | 'approve' | 'revoke' | 'read' | null>(null);
+  const [busy, setBusy] = useState<'owner' | 'fund' | 'key' | 'approve' | 'revoke' | 'read' | 'pair' | null>(null);
+  const [pair, setPair] = useState<Pair | null>(null);
+  const [pairLink, setPairLink] = useState<string | null>(null);
+  const [pairError, setPairError] = useState<string | null>(null);
   const ownerAddress = owner ? (owner.kind === 'device' ? owner.keypair.publicKey() : owner.contractId) : '';
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -204,6 +236,68 @@ export function MandateConsole({
       // no saved owner key in this tab
     }
   }, []);
+
+  // A pair link (/agents/pair/<CODE>) loads the agent's ask and fills the form.
+  useEffect(() => {
+    if (pairCode) void loadPair(pairCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pairCode]);
+
+  async function loadPair(code: string) {
+    setPairError(null);
+    try {
+      const response = await fetch(`${engineUrl}/api/pair/${encodeURIComponent(code)}`, { cache: 'no-store' });
+      const body = (await response.json().catch(() => ({}))) as { pair?: Pair; message?: string; error?: string };
+      if (!response.ok || !body.pair) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
+      const ask = body.pair;
+      setPair(ask);
+      setAgentAddr(ask.agent);
+      setTotalBudget(ask.totalBudget);
+      setPerDayCap(ask.perDayCap);
+      setPerJobCap(ask.perJobCap);
+      setAllowedSeller(ask.allowedSeller ?? '');
+      setExpiryMinutes(String(Math.max(1, Math.round(ask.expiresInSeconds / 60))));
+      setAgentSecret('');
+      setLive(null);
+      setNotice(null);
+    } catch (cause) {
+      setPair(null);
+      setPairError(friendly(cause));
+    }
+  }
+
+  /// Ask for a key: create a pairing request for the agent key above with the
+  /// limits in the form, and show the link the owner opens to approve.
+  async function askForKey() {
+    if (!validAgent || !validLimits) return;
+    setBusy('pair');
+    setError(null);
+    setPairError(null);
+    try {
+      const response = await fetch(`${engineUrl}/api/pair`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          agent: agentAddr.trim(),
+          name: 'Agent',
+          role: 'agent',
+          totalBudget: totalBudget.trim(),
+          perDayCap: perDayCap.trim(),
+          perJobCap: perJobCap.trim(),
+          expiresInSeconds: Math.round(minutes * 60),
+          allowedSeller: allowedSeller.trim() || null,
+        }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { pair?: Pair; message?: string; error?: string };
+      if (!response.ok || !body.pair) throw new Error(body.message ?? body.error ?? `The engine answered ${response.status}.`);
+      setPair(body.pair);
+      setPairLink(`${window.location.origin}/agents/pair/${body.pair.code}`);
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   const validAgent = G_ADDRESS.test(agentAddr.trim());
   const budgetUnits = toUnits(totalBudget);
@@ -509,6 +603,20 @@ export function MandateConsole({
           ? (await sendSigned<unknown>(owner.keypair, config, (client) => client.set_mandate(args))).hash
           : await signWithPasskey(owner, config, (client) => client.set_mandate(args));
       await fetchState(agent).catch(() => null);
+      if (pair && pair.status === 'pending') {
+        try {
+          const done = await fetch(`${engineUrl}/api/pair/${pair.code}/complete`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ tx: hash, principal: ownerAddress }),
+          });
+          const doneBody = (await done.json().catch(() => ({}))) as { pair?: Pair; message?: string; error?: string };
+          if (!done.ok || !doneBody.pair) throw new Error(doneBody.message ?? doneBody.error ?? `The engine answered ${done.status}.`);
+          setPair(doneBody.pair);
+        } catch (cause) {
+          setPairError(`The mandate is on chain, but the pair request could not be marked approved: ${friendly(cause)}`);
+        }
+      }
       setNotice({
         label: `Mandate approved on chain: signed in your browser with your ${owner.kind === 'passkey' ? 'passkey' : 'owner key'}`,
         tx: hash,
@@ -564,6 +672,43 @@ export function MandateConsole({
 
   return (
     <div className="flex flex-col gap-5">
+      {pair ? (
+        <div className="flex flex-col gap-2 rounded-2xl border border-ref-dim bg-ink-2 p-4 text-[14px]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium text-ref">
+              Pair request {pair.code} <span className="text-fg-3">· {pair.status}</span>
+            </p>
+            <Chip tone={pair.status === 'approved' ? 'ref' : pair.status === 'pending' ? 'pip' : 'plain'}>{pair.status}</Chip>
+          </div>
+          <p className="text-fg-2">
+            {pair.name} ({pair.role}) asks for a key. Agent key <span className="font-mono text-[12.5px]">{pair.agent}</span>.
+            Limits: {pair.totalBudget} USDC budget, {pair.perDayCap} per day, {pair.perJobCap} per job, expires in{' '}
+            {Math.max(1, Math.round(pair.expiresInSeconds / 60))} min{pair.allowedSeller ? `, only seller ${pair.allowedSeller.slice(0, 6)}…` : ''}.
+          </p>
+          {pair.status === 'pending' ? (
+            <p className="text-fg-3">
+              The form below is filled from the request. Create and fund an owner account, then approve: your passkey signs
+              the on-chain call. The request is open until {new Date(pair.requestExpiresAt).toISOString().replace('T', ' ').slice(0, 16)} UTC.
+            </p>
+          ) : null}
+          {pair.status === 'approved' && pair.tx ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Hash value={pair.tx} kind="tx" head={10} tail={6} />
+              <a className="link inline-flex items-center gap-1 self-start" href={txUrl(pair.tx)} target="_blank" rel="noreferrer">
+                Open on Stellar Expert <ArrowUpRight />
+              </a>
+            </div>
+          ) : null}
+          {pair.status === 'cancelled' || pair.status === 'expired' ? (
+            <p className="text-fg-3">This request is {pair.status}. The agent can ask again for a new code.</p>
+          ) : null}
+        </div>
+      ) : null}
+      {pairError ? (
+        <p role="alert" className="rounded-2xl border border-fail-dim bg-ink-2 px-4 py-3.5 text-[14px] leading-relaxed text-fail">
+          {pairError}
+        </p>
+      ) : null}
       <div className="mesh gap-px sm:grid-cols-2 xl:grid-cols-4">
         <section className="flex flex-col gap-4 p-[clamp(18px,2.2vw,28px)]">
           <div className="flex items-center gap-3">
@@ -691,6 +836,20 @@ export function MandateConsole({
             <button type="button" className="link inline-flex cursor-pointer items-center gap-1 self-start text-[13.5px]" onClick={() => void copy(agentAddr.trim(), 'key')}>
               {copied === 'key' ? 'Address copied' : 'Copy agent address'}
             </button>
+          ) : null}
+          {validAgent && validLimits ? (
+            <button type="button" className="btn btn-sm self-start" onClick={() => void askForKey()} disabled={busy !== null}>
+              {busy === 'pair' ? 'Asking…' : 'Ask for a key (get a pair link)'}
+            </button>
+          ) : null}
+          {pairLink ? (
+            <div className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-3 text-[13px]">
+              <p className="text-fg-2">Send this link to the owner. They open it and approve with their passkey:</p>
+              <a className="link break-all font-mono text-[12px]" href={pairLink}>{pairLink}</a>
+              <button type="button" className="btn btn-sm self-start" onClick={() => void copy(pairLink, 'key')}>
+                {copied === 'key' ? 'Link copied' : 'Copy pair link'}
+              </button>
+            </div>
           ) : null}
         </section>
 
