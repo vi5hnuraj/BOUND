@@ -1,10 +1,20 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { pathToFileURL } from 'node:url';
 
 import { adjudicate, RefusalError } from './adjudicate.js';
 import { canonicalize, caseIntegrity, hashCanonical, hashText, type Criterion, type EvidenceCase, type JobTerms } from './canonical.js';
 import { Escrow } from './chain.js';
 import { formatUnits, loadConfig, parseUnits, type Config } from './config.js';
+import { Mandate, MandateError, loadMandateConfig, type MandateRuntime } from './mandate.js';
 import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readCase, readReceipt, writeCase } from './store.js';
+import {
+  X402_DESCRIPTION,
+  X402_HEADER,
+  X402_PRICE_UNITS,
+  X402_RESOURCE_PATH,
+  verifyX402Payment,
+  x402Challenge,
+} from './x402.js';
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { CASES_DIR, STORE_DIR } from './config.js';
@@ -45,8 +55,43 @@ function deliverablePath(jobId: number): string {
   return path.join(dir, `job-${jobId}.txt`);
 }
 
-function startServer(escrow: Escrow, cfg: Config): void {
-  const stats = { rulings: 0, jobsCreated: 0 };
+export function startServer(escrow: Escrow, cfg: Config, options: { port?: number } = {}): Server {
+  const stats = { rulings: 0, jobsCreated: 0, paidCalls: 0 };
+
+  // The mandate contract is optional at the server level: without its env vars
+  // the escrow routes still work and the mandate / paid routes answer 503.
+  let mandateRt: MandateRuntime | null = null;
+  try {
+    mandateRt = loadMandateConfig();
+  } catch {
+    mandateRt = null;
+  }
+  const mandate = mandateRt ? new Mandate(cfg, mandateRt) : null;
+  const mandateAgent = (requested: unknown): string => {
+    if (typeof requested === 'string' && /^G[A-Z2-7]{55}$/.test(requested)) return requested;
+    if (mandateRt) return mandateRt.agent.publicKey();
+    throw new Error('agent must be a G... Stellar address');
+  };
+  const mandateState = async (agentAddress?: string) => {
+    if (!mandate || !mandateRt) throw new Error('MANDATE_CONTRACT_ID and AGENT_SECRET are not set in engine/.env');
+    const agent = agentAddress && /^G[A-Z2-7]{55}$/.test(agentAddress) ? agentAddress : mandateRt.agent.publicKey();
+    const view = await mandate.getMandate(agent);
+    const chain = await mandate.getConfig();
+    return {
+      configured: true,
+      network: 'testnet',
+      contractId: mandateRt.contractId,
+      version: await mandate.version(),
+      agent,
+      principal: cfg.buyer.publicKey(),
+      token: chain.token,
+      escrow: chain.escrow,
+      mandate: view,
+      active: await mandate.isActive(agent),
+      remainingToday: (await mandate.remainingToday(agent)).toString(),
+      remaining: (await mandate.remaining(agent)).toString(),
+    };
+  };
 
   const server = createServer(async (request, response) => {
     const requestOrigin = request.headers.origin ?? null;
@@ -68,7 +113,174 @@ function startServer(escrow: Escrow, cfg: Config): void {
 
     try {
       if (method === 'GET' && url.pathname === '/health') {
-        send(response, 200, { ok: true, network: 'testnet', contractId: cfg.contractId, engine: 'rules', ...stats }, origin);
+        send(
+          response,
+          200,
+          { ok: true, network: 'testnet', contractId: cfg.contractId, mandateContractId: mandateRt?.contractId ?? null, engine: 'rules', ...stats },
+          origin,
+        );
+        return;
+      }
+
+      // ---------------------------------------------------- agent mandate
+
+      if (method === 'GET' && url.pathname === '/api/mandate') {
+        if (!mandate || !mandateRt) {
+          send(response, 503, { error: 'not_configured', message: 'Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.' }, origin);
+          return;
+        }
+        const agent = url.searchParams.get('agent') ?? undefined;
+        send(response, 200, await mandateState(agent), origin);
+        return;
+      }
+
+      // POST /api/mandate — the principal gives an agent key a bounded budget.
+      // The local engine signs with the recorded Testnet principal key (buyer).
+      if (method === 'POST' && url.pathname === '/api/mandate') {
+        if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
+        const body = (await readBody(request)) as {
+          agent?: string;
+          perJobCap?: string;
+          perDayCap?: string;
+          totalBudget?: string;
+          expiresInSeconds?: number;
+          allowedSeller?: string | null;
+        };
+        const agent = mandateAgent(body.agent);
+        const perJobCap = parseUnits(String(body.perJobCap ?? ''), cfg.usdcDecimals);
+        const perDayCap = parseUnits(String(body.perDayCap ?? ''), cfg.usdcDecimals);
+        const totalBudget = parseUnits(String(body.totalBudget ?? ''), cfg.usdcDecimals);
+        if (perJobCap <= 0n) throw new Error('perJobCap must be positive');
+        if (perDayCap <= 0n) throw new Error('perDayCap must be positive');
+        if (totalBudget <= 0n) throw new Error('totalBudget must be positive');
+        if (perJobCap > perDayCap) throw new Error('perJobCap must not exceed perDayCap');
+        if (perDayCap > totalBudget) throw new Error('perDayCap must not exceed totalBudget');
+        const seconds = Math.trunc(Number(body.expiresInSeconds ?? 86_400));
+        if (!Number.isFinite(seconds) || seconds < 10) throw new Error('expiresInSeconds must be at least 10 seconds');
+        if (seconds > 365 * 86_400) throw new Error('expiresInSeconds must be at most 365 days');
+        const allowedSeller =
+          typeof body.allowedSeller === 'string' && /^G[A-Z2-7]{55}$/.test(body.allowedSeller) ? body.allowedSeller : null;
+        const expiresAt = Math.floor(Date.now() / 1000) + seconds;
+        const sent = await mandate.setMandate(cfg.buyer, {
+          agent,
+          perJobCap,
+          perDayCap,
+          totalBudget,
+          expiresAt,
+          allowedSeller,
+        });
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId: 0,
+          actor: 'principal',
+          action: `gave agent key ${agent.slice(0, 6)}… a mandate: ${formatUnits(totalBudget, cfg.usdcDecimals)} USDC budget, ${formatUnits(perDayCap, cfg.usdcDecimals)} USDC per day, ${formatUnits(perJobCap, cfg.usdcDecimals)} USDC per job`,
+          tx: sent.hash,
+        });
+        send(response, 201, { ok: true, tx: sent.hash, hash: sent.hash, ledger: sent.ledger, state: await mandateState(agent) }, origin);
+        return;
+      }
+
+      // POST /api/mandate/revoke — the principal ends the mandate in one call.
+      if (method === 'POST' && url.pathname === '/api/mandate/revoke') {
+        if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
+        const body = (await readBody(request)) as { agent?: string };
+        const agent = mandateAgent(body.agent);
+        const sent = await mandate.revoke(cfg.buyer, agent);
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId: 0,
+          actor: 'principal',
+          action: `revoked the mandate of agent key ${agent.slice(0, 6)}…; ${formatUnits(sent.value, cfg.usdcDecimals)} USDC unspent returned`,
+          tx: sent.hash,
+        });
+        send(response, 200, { ok: true, tx: sent.hash, ledger: sent.ledger, returned: sent.value.toString(), state: await mandateState(agent) }, origin);
+        return;
+      }
+
+      // POST /api/mandate/close — anyone closes an expired mandate.
+      if (method === 'POST' && url.pathname === '/api/mandate/close') {
+        if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
+        const body = (await readBody(request)) as { agent?: string };
+        const agent = mandateAgent(body.agent);
+        const sent = await mandate.closeExpired(cfg.buyer, agent);
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId: 0,
+          actor: 'principal',
+          action: `closed the expired mandate of agent key ${agent.slice(0, 6)}…; ${formatUnits(sent.value, cfg.usdcDecimals)} USDC unspent returned`,
+          tx: sent.hash,
+        });
+        send(response, 200, { ok: true, tx: sent.hash, ledger: sent.ledger, returned: sent.value.toString(), state: await mandateState(agent) }, origin);
+        return;
+      }
+
+      // POST /api/mandate/pay — the agent key pays the approved seller from the
+      // budget (the payment step of an HTTP 402 / x402-style call).
+      if (method === 'POST' && url.pathname === '/api/mandate/pay') {
+        if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
+        const body = (await readBody(request)) as { seller?: string; amount?: string; memo?: string };
+        const seller = typeof body.seller === 'string' && /^G[A-Z2-7]{55}$/.test(body.seller) ? body.seller : cfg.seller.publicKey();
+        const amount = body.amount === undefined ? X402_PRICE_UNITS : parseUnits(String(body.amount), cfg.usdcDecimals);
+        const memo = typeof body.memo === 'string' && /^[0-9a-f]{64}$/i.test(body.memo) ? body.memo.toLowerCase() : '00'.repeat(32);
+        const sent = await mandate.paySeller(mandateRt.agent, seller, amount, memo as `0x${string}` & string);
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId: 0,
+          actor: 'agent',
+          action: `paid ${formatUnits(amount, cfg.usdcDecimals)} USDC to ${seller.slice(0, 6)}… through the mandate`,
+          tx: sent.hash,
+        });
+        send(response, 201, { ok: true, ...sent, amount: amount.toString(), seller }, origin);
+        return;
+      }
+
+      // ------------------------------------------- x402-style paid resource
+
+      if (method === 'GET' && url.pathname === X402_RESOURCE_PATH) {
+        if (!mandateRt) {
+          send(response, 503, { error: 'not_configured', message: 'Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to serve the paid resource.' }, origin);
+          return;
+        }
+        const jobId = Number(url.searchParams.get('jobId') ?? '1');
+        const receipt = Number.isInteger(jobId) && jobId > 0 ? readReceipt(jobId) : null;
+        const arbitration = (receipt?.arbitration ?? null) as Record<string, unknown> | null;
+        if (!arbitration) {
+          send(response, 404, { error: 'not_found', message: `no recorded arbitration for job ${jobId}` }, origin);
+          return;
+        }
+        const resourceUrl = `http://127.0.0.1:${options.port ?? cfg.port}${X402_RESOURCE_PATH}?jobId=${jobId}`;
+        const rawHeader = request.headers[X402_HEADER];
+        const header = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+        const challenge = x402Challenge(cfg, mandateRt.contractId, resourceUrl);
+        if (!header) {
+          send(response, 402, { ...challenge, description: X402_DESCRIPTION }, origin);
+          return;
+        }
+        const check = await verifyX402Payment(cfg, mandateRt.contractId, header);
+        if (!check.ok) {
+          send(response, 402, { ...challenge, error: `Payment not accepted: ${check.reason}` }, origin);
+          return;
+        }
+        stats.paidCalls += 1;
+        appendActivity({
+          at: new Date().toISOString(),
+          jobId,
+          actor: 'agent',
+          action: `paid ${formatUnits(check.amount, cfg.usdcDecimals)} USDC for a paid API call (x402-style) on job ${jobId}`,
+          tx: check.tx,
+        });
+        const { signals, ruling, verdict, digest, onChainDigest, certified, money } = arbitration;
+        send(
+          response,
+          200,
+          {
+            resource: resourceUrl,
+            jobId,
+            paid: { tx: check.tx, from: check.from, to: check.to, amount: check.amount.toString(), ledger: check.ledger },
+            arbitration: { verdict, ruling, digest, onChainDigest, certified, money, signals },
+          },
+          origin,
+        );
         return;
       }
 
@@ -333,7 +545,7 @@ function startServer(escrow: Escrow, cfg: Config): void {
         {
           error: 'not_found',
           message:
-            'GET /health, /api/config, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id',
+            'GET /health, /api/config, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity, /api/mandate, /paid/rule-analysis; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id, /api/mandate, /api/mandate/{revoke,close,pay}',
         },
         origin,
       );
@@ -342,12 +554,19 @@ function startServer(escrow: Escrow, cfg: Config): void {
     }
   });
 
-  server.listen(cfg.port, '127.0.0.1', () => {
-    console.log(`[engine] API on http://127.0.0.1:${cfg.port} (contract ${cfg.contractId})`);
+  const port = options.port ?? cfg.port;
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`[engine] API on http://127.0.0.1:${port} (contract ${cfg.contractId})`);
   });
+  return server;
 }
 
-ensureStore();
-const cfg = loadConfig();
-const escrow = new Escrow(cfg);
-startServer(escrow, cfg);
+// Start only when run directly (`npm run server`); importing this module (the
+// mandate demo does, to host the paid endpoint in-process) starts nothing.
+const isMain = process.argv[1] ? pathToFileURL(process.argv[1]).href === import.meta.url : false;
+if (isMain) {
+  ensureStore();
+  const cfg = loadConfig();
+  const escrow = new Escrow(cfg);
+  startServer(escrow, cfg);
+}
