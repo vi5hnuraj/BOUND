@@ -24,4 +24,6 @@ pub enum Error {
     MathOverflow = 16,
     EscrowCallFailed = 17,
     EscrowRejected = 18,
+    InvalidDailyCap = 19,
+    AboveDailyCap = 20,
 }

@@ -33,8 +33,11 @@ export type MandateView = {
   agent: string;
   allowedSeller: string | null;
   perJobCap: bigint;
+  perDayCap: bigint;
   totalBudget: bigint;
   spent: bigint;
+  daySpent: bigint;
+  dayStartedAt: number;
   createdAt: number;
   expiresAt: number;
   revoked: boolean;
@@ -46,8 +49,11 @@ export function normalizeMandate(m: MandateRaw): MandateView {
     agent: m.agent,
     allowedSeller: m.allowed_seller ?? null,
     perJobCap: BigInt(m.per_job_cap),
+    perDayCap: BigInt(m.per_day_cap),
     totalBudget: BigInt(m.total_budget),
     spent: BigInt(m.spent),
+    daySpent: BigInt(m.day_spent),
+    dayStartedAt: Number(m.day_started_at),
     createdAt: Number(m.created_at),
     expiresAt: Number(m.expires_at),
     revoked: Boolean(m.revoked),
@@ -207,6 +213,10 @@ export class Mandate {
     return BigInt(await this.read((c) => c.remaining({ agent })));
   }
 
+  async remainingToday(agent: string): Promise<bigint> {
+    return BigInt(await this.read((c) => c.remaining_today({ agent })));
+  }
+
   async isActive(agent: string): Promise<boolean> {
     return Boolean(await this.read((c) => c.is_active({ agent })));
   }
@@ -218,6 +228,7 @@ export class Mandate {
     args: {
       agent: string;
       perJobCap: bigint;
+      perDayCap: bigint;
       totalBudget: bigint;
       expiresAt: number;
       allowedSeller: string | null;
@@ -228,6 +239,7 @@ export class Mandate {
         principal: principal.publicKey(),
         agent: args.agent,
         per_job_cap: args.perJobCap,
+        per_day_cap: args.perDayCap,
         total_budget: args.totalBudget,
         expires_at: BigInt(args.expiresAt),
         allowed_seller: args.allowedSeller ?? undefined,
@@ -278,6 +290,19 @@ export class Mandate {
         job_id: BigInt(jobId),
         dispute_hash: hexToBuffer(disputeHash),
         offer_bps: offerBps,
+      }),
+    );
+  }
+
+  /// Pay the approved seller directly from the budget, for per-call payments
+  /// such as an HTTP 402 (x402-style) paid endpoint. Same limits as a job.
+  async paySeller(agent: Keypair, seller: string, amount: bigint, memo: Hex): Promise<SentInfo> {
+    return this.send(agent, 'pay_seller', (c) =>
+      c.pay_seller({
+        agent: agent.publicKey(),
+        seller,
+        amount,
+        memo: hexToBuffer(memo),
       }),
     );
   }

@@ -17,6 +17,9 @@ const INSTANCE_TTL_EXTEND_TO: u32 = 1_036_800; // ~60 days
 const PERSISTENT_TTL_THRESHOLD: u32 = 518_400; // ~30 days
 const PERSISTENT_TTL_EXTEND_TO: u32 = 2_592_000; // ~150 days
 
+/// Length of one spending day for the daily cap, in seconds.
+const DAY_SECONDS: u64 = 24 * 60 * 60;
+
 // --- Types -------------------------------------------------------------------
 
 /// Fixed addresses of the deployment: the payment token and the escrow this
@@ -31,19 +34,27 @@ pub struct Config {
 /// The authority a principal gives one agent key.
 ///
 /// The principal deposits `total_budget` into this contract. The agent may
-/// spend it only through the escrow, only up to `per_job_cap` per job, only on
-/// `allowed_seller` when one is set, only while `now <= expires_at`, and only
-/// until the principal revokes the mandate. Unspent budget goes back to the
-/// principal on revoke, on expiry, or when a new mandate replaces the old one.
+/// spend it only through the escrow or a direct `pay_seller` call, only up to
+/// `per_job_cap` per job or payment, only up to `per_day_cap` in any 24-hour
+/// window, only on `allowed_seller` when one is set, only while
+/// `now <= expires_at`, and only until the principal revokes the mandate.
+/// Unspent budget goes back to the principal on revoke, on expiry, or when a
+/// new mandate replaces the old one.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Mandate {
     pub principal: Address,
     pub agent: Address,
     pub per_job_cap: i128,
+    pub per_day_cap: i128,
     pub total_budget: i128,
-    /// Budget consumed: job amounts funded plus dispute bonds posted.
+    /// Budget consumed: job amounts funded, dispute bonds posted and direct
+    /// payments made.
     pub spent: i128,
+    /// Budget consumed in the current 24-hour window.
+    pub day_spent: i128,
+    /// Start of the current 24-hour window.
+    pub day_started_at: u64,
     pub expires_at: u64,
     pub created_at: u64,
     pub allowed_seller: Option<Address>,
@@ -66,6 +77,7 @@ pub struct MandateSet {
     pub agent: Address,
     pub principal: Address,
     pub per_job_cap: i128,
+    pub per_day_cap: i128,
     pub total_budget: i128,
     pub expires_at: u64,
 }
@@ -97,6 +109,17 @@ pub struct CreditsSwept {
     pub amount: i128,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AgentPaid {
+    #[topic]
+    pub agent: Address,
+    #[topic]
+    pub seller: Address,
+    pub amount: i128,
+    pub memo: BytesN<32>,
+}
+
 // --- Contract ----------------------------------------------------------------
 
 #[contract]
@@ -114,7 +137,7 @@ impl AgentMandate {
 
     /// Contract version, so an upgrade is visible on chain.
     pub fn version(env: Env) -> String {
-        String::from_str(&env, "1.0.0")
+        String::from_str(&env, "2.0.0")
     }
 
     // ------------------------------------------------------------ principal
@@ -127,6 +150,7 @@ impl AgentMandate {
         principal: Address,
         agent: Address,
         per_job_cap: i128,
+        per_day_cap: i128,
         total_budget: i128,
         expires_at: u64,
         allowed_seller: Option<Address>,
@@ -144,6 +168,9 @@ impl AgentMandate {
         }
         if per_job_cap > total_budget {
             return Err(Error::CapAboveBudget);
+        }
+        if per_day_cap <= 0 || per_day_cap > total_budget || per_job_cap > per_day_cap {
+            return Err(Error::InvalidDailyCap);
         }
         let now = env.ledger().timestamp();
         if expires_at <= now {
@@ -166,8 +193,11 @@ impl AgentMandate {
             principal: principal.clone(),
             agent: agent.clone(),
             per_job_cap,
+            per_day_cap,
             total_budget,
             spent: 0,
+            day_spent: 0,
+            day_started_at: now,
             expires_at,
             created_at: now,
             allowed_seller,
@@ -178,6 +208,7 @@ impl AgentMandate {
             agent,
             principal,
             per_job_cap,
+            per_day_cap,
             total_budget,
             expires_at,
         }
@@ -289,6 +320,8 @@ impl AgentMandate {
         if next_spent > mandate.total_budget {
             return Err(Error::BudgetExceeded);
         }
+        let now = env.ledger().timestamp();
+        charge_day(&mut mandate, amount, now)?;
 
         let cfg = load_config(&env)?;
         let contract = env.current_contract_address();
@@ -360,6 +393,8 @@ impl AgentMandate {
         if next_spent > mandate.total_budget {
             return Err(Error::BudgetExceeded);
         }
+        let now = env.ledger().timestamp();
+        charge_day(&mut mandate, bond, now)?;
         // The escrow pulls the bond from this contract; authorize that pull.
         authorize_token_pull(&env, &cfg.token, &cfg.escrow, bond);
         let _: () = escrow_call(
@@ -370,6 +405,51 @@ impl AgentMandate {
         )?;
         mandate.spent = next_spent;
         save_mandate(&env, &agent, &mandate);
+        Ok(())
+    }
+
+    /// Pay an approved seller directly from the budget, for per-call payments
+    /// such as an HTTP 402 (x402-style) paid endpoint. The same limits apply:
+    /// allowed seller, per-job cap, total budget, daily cap and expiry.
+    pub fn pay_seller(
+        env: Env,
+        agent: Address,
+        seller: Address,
+        amount: i128,
+        memo: BytesN<32>,
+    ) -> Result<(), Error> {
+        agent.require_auth();
+        let mut mandate = load_active(&env, &agent)?;
+        if let Some(allowed) = &mandate.allowed_seller {
+            if seller != *allowed {
+                return Err(Error::SellerNotAllowed);
+            }
+        }
+        if amount <= 0 {
+            return Err(Error::AmountInvalid);
+        }
+        if amount > mandate.per_job_cap {
+            return Err(Error::AbovePerJobCap);
+        }
+        let next_spent = mandate.spent.checked_add(amount).ok_or(Error::MathOverflow)?;
+        if next_spent > mandate.total_budget {
+            return Err(Error::BudgetExceeded);
+        }
+        let now = env.ledger().timestamp();
+        charge_day(&mut mandate, amount, now)?;
+        let cfg = load_config(&env)?;
+        let contract = env.current_contract_address();
+        let token = TokenClient::new(&env, &cfg.token);
+        token.transfer(&contract, &seller, &amount);
+        mandate.spent = next_spent;
+        save_mandate(&env, &agent, &mandate);
+        AgentPaid {
+            agent,
+            seller,
+            amount,
+            memo,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -397,6 +477,22 @@ impl AgentMandate {
     pub fn remaining(env: Env, agent: Address) -> i128 {
         match load_mandate_opt(&env, &agent) {
             Some(mandate) => mandate.total_budget - mandate.spent,
+            None => 0,
+        }
+    }
+
+    /// Budget the agent can still spend today, inside the daily window. The
+    /// window resets 24 hours after its start; this view does not write.
+    pub fn remaining_today(env: Env, agent: Address) -> i128 {
+        match load_mandate_opt(&env, &agent) {
+            Some(mandate) => {
+                let now = env.ledger().timestamp();
+                if now >= mandate.day_started_at + DAY_SECONDS {
+                    mandate.per_day_cap
+                } else {
+                    mandate.per_day_cap - mandate.day_spent
+                }
+            }
             None => 0,
         }
     }
@@ -473,6 +569,21 @@ fn save_mandate(env: &Env, agent: &Address, mandate: &Mandate) {
 
 fn is_live(mandate: &Mandate, now: u64) -> bool {
     !mandate.revoked && now <= mandate.expires_at
+}
+
+/// Apply a charge to the daily window. The window is 24 hours from its start;
+/// the first charge after a window ends opens a new window.
+fn charge_day(mandate: &mut Mandate, amount: i128, now: u64) -> Result<(), Error> {
+    if now >= mandate.day_started_at + DAY_SECONDS {
+        mandate.day_started_at = now;
+        mandate.day_spent = 0;
+    }
+    let next_day = mandate.day_spent.checked_add(amount).ok_or(Error::MathOverflow)?;
+    if next_day > mandate.per_day_cap {
+        return Err(Error::AboveDailyCap);
+    }
+    mandate.day_spent = next_day;
+    Ok(())
 }
 
 /// Load a mandate the agent may act under: present, not revoked, not expired.

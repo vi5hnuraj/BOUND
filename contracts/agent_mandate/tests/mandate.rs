@@ -26,6 +26,9 @@ const ARBITRATION_BPS: u32 = 500; // 5%
 /// Budget and caps for the standard fixture: 5 USDC budget, 2 USDC per job.
 const BUDGET: i128 = 5 * UNIT;
 const CAP: i128 = 2 * UNIT;
+/// Daily cap for the standard fixture: the whole budget fits in one day, so
+/// the other tests are not limited by it.
+const DAILY: i128 = 5 * UNIT;
 const EXPIRES: u64 = NOW + 7 * DAY;
 
 macro_rules! assert_contract_err {
@@ -97,9 +100,10 @@ fn setup(env: &Env) -> Ctx<'_> {
         stranger,
     };
 
-    // Standard mandate: principal → agent, 5 USDC budget, 2 USDC cap, seller only.
+    // Standard mandate: principal → agent, 5 USDC budget, 2 USDC cap,
+    // 5 USDC daily cap, seller only.
     ctx.mandate
-        .set_mandate(&principal, &agent, &CAP, &BUDGET, &EXPIRES, &Some(seller));
+        .set_mandate(&principal, &agent, &CAP, &DAILY, &BUDGET, &EXPIRES, &Some(seller));
     ctx
 }
 
@@ -125,8 +129,11 @@ fn set_mandate_pulls_the_budget_and_records_the_policy() {
     assert_eq!(mandate.principal, ctx.principal);
     assert_eq!(mandate.agent, ctx.agent);
     assert_eq!(mandate.per_job_cap, CAP);
+    assert_eq!(mandate.per_day_cap, DAILY);
     assert_eq!(mandate.total_budget, BUDGET);
     assert_eq!(mandate.spent, 0);
+    assert_eq!(mandate.day_spent, 0);
+    assert_eq!(mandate.day_started_at, NOW);
     assert_eq!(mandate.expires_at, EXPIRES);
     assert_eq!(mandate.created_at, NOW);
     assert_eq!(mandate.allowed_seller, Some(ctx.seller.clone()));
@@ -155,27 +162,27 @@ fn set_mandate_validates_its_arguments() {
 
     assert_contract_err!(
         ctx.mandate
-            .try_set_mandate(&ctx.principal, &ctx.principal, &CAP, &BUDGET, &EXPIRES, &None),
+            .try_set_mandate(&ctx.principal, &ctx.principal, &CAP, &DAILY, &BUDGET, &EXPIRES, &None),
         Error::AgentIsPrincipal
     );
     assert_contract_err!(
         ctx.mandate
-            .try_set_mandate(&ctx.principal, &new_agent, &0, &BUDGET, &EXPIRES, &None),
+            .try_set_mandate(&ctx.principal, &new_agent, &0, &DAILY, &BUDGET, &EXPIRES, &None),
         Error::InvalidCap
     );
     assert_contract_err!(
         ctx.mandate
-            .try_set_mandate(&ctx.principal, &new_agent, &CAP, &0, &EXPIRES, &None),
+            .try_set_mandate(&ctx.principal, &new_agent, &CAP, &DAILY, &0, &EXPIRES, &None),
         Error::InvalidBudget
     );
     assert_contract_err!(
         ctx.mandate
-            .try_set_mandate(&ctx.principal, &new_agent, &(BUDGET + 1), &BUDGET, &EXPIRES, &None),
+            .try_set_mandate(&ctx.principal, &new_agent, &(BUDGET + 1), &DAILY, &BUDGET, &EXPIRES, &None),
         Error::CapAboveBudget
     );
     assert_contract_err!(
         ctx.mandate
-            .try_set_mandate(&ctx.principal, &new_agent, &CAP, &BUDGET, &NOW, &None),
+            .try_set_mandate(&ctx.principal, &new_agent, &CAP, &DAILY, &BUDGET, &NOW, &None),
         Error::ExpiryInPast
     );
     // None of the failed attempts moved any tokens.
@@ -192,6 +199,7 @@ fn a_second_mandate_for_a_live_agent_is_refused() {
         ctx.mandate.try_set_mandate(
             &other_principal,
             &ctx.agent,
+            &UNIT,
             &UNIT,
             &UNIT,
             &EXPIRES,
@@ -525,6 +533,249 @@ fn expiry_ends_the_agent_key_and_anyone_can_close_the_mandate() {
 }
 
 #[test]
+fn set_mandate_validates_the_daily_cap() {
+    let env = Env::default();
+    let ctx = setup(&env);
+    let new_agent = Address::generate(&env);
+    // Zero or negative daily cap.
+    assert_contract_err!(
+        ctx.mandate
+            .try_set_mandate(&ctx.principal, &new_agent, &CAP, &0, &BUDGET, &EXPIRES, &None),
+        Error::InvalidDailyCap
+    );
+    // Daily cap above the total budget.
+    assert_contract_err!(
+        ctx.mandate.try_set_mandate(
+            &ctx.principal,
+            &new_agent,
+            &CAP,
+            &(BUDGET + 1),
+            &BUDGET,
+            &EXPIRES,
+            &None
+        ),
+        Error::InvalidDailyCap
+    );
+    // Per-job cap above the daily cap.
+    assert_contract_err!(
+        ctx.mandate
+            .try_set_mandate(&ctx.principal, &new_agent, &CAP, &UNIT, &BUDGET, &EXPIRES, &None),
+        Error::InvalidDailyCap
+    );
+    assert!(ctx.mandate.get_mandate(&new_agent).is_none());
+}
+
+#[test]
+fn the_daily_cap_limits_spending_in_the_window_and_resets_after_a_day() {
+    let env = Env::default();
+    let ctx = setup(&env);
+    // Fresh agent with a 3 USDC daily cap inside an 8 USDC budget, so the
+    // budget is never the reason a call is refused in this test.
+    let agent = Address::generate(&env);
+    ctx.mandate.set_mandate(
+        &ctx.principal,
+        &agent,
+        &CAP,
+        &(3 * UNIT),
+        &(8 * UNIT),
+        &EXPIRES,
+        &Some(ctx.seller.clone()),
+    );
+
+    // 2 + 1 = 3 USDC fills today's window.
+    assert_eq!(
+        ctx.mandate
+            .create_job(&agent, &ctx.seller, &CAP, &hash(&env, 1), &deadline(&env), &3_600),
+        1
+    );
+    assert_eq!(
+        ctx.mandate
+            .create_job(&agent, &ctx.seller, &UNIT, &hash(&env, 2), &deadline(&env), &3_600),
+        2
+    );
+    let mandate = ctx.mandate.get_mandate(&agent).unwrap();
+    assert_eq!(mandate.day_spent, 3 * UNIT);
+    assert_eq!(mandate.spent, 3 * UNIT);
+    assert_eq!(ctx.mandate.remaining(&agent), 5 * UNIT);
+    assert_eq!(ctx.mandate.remaining_today(&agent), 0);
+
+    // More spending today is refused by the daily cap, even though 5 USDC of
+    // the total budget is still free.
+    assert_contract_err!(
+        ctx.mandate
+            .try_create_job(&agent, &ctx.seller, &UNIT, &hash(&env, 3), &deadline(&env), &3_600),
+        Error::AboveDailyCap
+    );
+    assert_contract_err!(
+        ctx.mandate
+            .try_pay_seller(&agent, &ctx.seller, &UNIT, &hash(&env, 4)),
+        Error::AboveDailyCap
+    );
+    assert_eq!(ctx.escrow.next_job_id(), 3);
+    assert_eq!(ctx.mandate.get_mandate(&agent).unwrap().spent, 3 * UNIT);
+
+    // The next day the window resets: 1 USDC works again.
+    env.ledger().set_timestamp(NOW + DAY);
+    assert_eq!(ctx.mandate.remaining_today(&agent), 3 * UNIT);
+    assert_eq!(
+        ctx.mandate
+            .create_job(&agent, &ctx.seller, &UNIT, &hash(&env, 5), &deadline(&env), &3_600),
+        3
+    );
+    let mandate = ctx.mandate.get_mandate(&agent).unwrap();
+    assert_eq!(mandate.day_spent, UNIT);
+    assert_eq!(mandate.day_started_at, NOW + DAY);
+    assert_eq!(mandate.spent, 4 * UNIT);
+
+    // A 2 USDC job the same new day fills the window to 3 USDC.
+    assert_eq!(
+        ctx.mandate
+            .create_job(&agent, &ctx.seller, &CAP, &hash(&env, 6), &deadline(&env), &3_600),
+        4
+    );
+    let mandate = ctx.mandate.get_mandate(&agent).unwrap();
+    assert_eq!(mandate.day_spent, 3 * UNIT);
+    assert_eq!(mandate.spent, 6 * UNIT);
+    // One more USDC fits the budget (8 USDC) but not the day.
+    assert_contract_err!(
+        ctx.mandate
+            .try_create_job(&agent, &ctx.seller, &UNIT, &hash(&env, 7), &deadline(&env), &3_600),
+        Error::AboveDailyCap
+    );
+    assert_eq!(ctx.mandate.get_mandate(&agent).unwrap().spent, 6 * UNIT);
+}
+
+#[test]
+fn pay_seller_pays_the_allowed_seller_inside_the_limits() {
+    let env = Env::default();
+    let ctx = setup(&env);
+    let before_seller = ctx.token.balance(&ctx.seller);
+    let memo = hash(&env, 42);
+
+    ctx.mandate.pay_seller(&ctx.agent, &ctx.seller, &UNIT, &memo);
+
+    // Money moved straight from the mandate to the seller; the agent key
+    // itself never holds tokens.
+    assert_eq!(ctx.token.balance(&ctx.seller), before_seller + UNIT);
+    assert_eq!(ctx.token.balance(&ctx.agent), 0);
+    assert_eq!(ctx.token.balance(&ctx.mandate_address), BUDGET - UNIT);
+    let mandate = ctx.mandate.get_mandate(&ctx.agent).unwrap();
+    assert_eq!(mandate.spent, UNIT);
+    assert_eq!(mandate.day_spent, UNIT);
+    assert_eq!(ctx.mandate.remaining(&ctx.agent), BUDGET - UNIT);
+
+    // Same policy as a job: positive amount, per-payment cap, allowed seller.
+    assert_contract_err!(
+        ctx.mandate.try_pay_seller(&ctx.agent, &ctx.seller, &0, &memo),
+        Error::AmountInvalid
+    );
+    assert_contract_err!(
+        ctx.mandate
+            .try_pay_seller(&ctx.agent, &ctx.seller, &(CAP + 1), &memo),
+        Error::AbovePerJobCap
+    );
+    assert_contract_err!(
+        ctx.mandate
+            .try_pay_seller(&ctx.agent, &ctx.stranger, &UNIT, &memo),
+        Error::SellerNotAllowed
+    );
+    // The seller is paid before the daily budget is checked only for the
+    // allowed seller; nothing else moved.
+    assert_eq!(ctx.token.balance(&ctx.seller), before_seller + UNIT);
+}
+
+#[test]
+fn pay_seller_respects_the_daily_cap_budget_and_revoke() {
+    let env = Env::default();
+    let ctx = setup(&env);
+    // A fresh agent with a 1.5 USDC daily cap.
+    let agent = Address::generate(&env);
+    ctx.mandate.set_mandate(
+        &ctx.principal,
+        &agent,
+        &UNIT,
+        &(UNIT + UNIT / 2),
+        &(2 * UNIT),
+        &EXPIRES,
+        &Some(ctx.seller.clone()),
+    );
+    let memo = hash(&env, 43);
+    ctx.mandate.pay_seller(&agent, &ctx.seller, &UNIT, &memo);
+    // 1.0 of 1.5 USDC spent today; 0.5 more is fine, then the day is full.
+    ctx.mandate
+        .pay_seller(&agent, &ctx.seller, &(UNIT / 2), &memo);
+    assert_contract_err!(
+        ctx.mandate
+            .try_pay_seller(&agent, &ctx.seller, &UNIT, &memo),
+        Error::BudgetExceeded // only 0.5 USDC of the 2.0 budget is left
+    );
+    // 0.25 more fits the budget but not the day.
+    assert_contract_err!(
+        ctx.mandate
+            .try_pay_seller(&agent, &ctx.seller, &(UNIT / 4), &memo),
+        Error::AboveDailyCap
+    );
+    assert_eq!(ctx.mandate.get_mandate(&agent).unwrap().spent, UNIT + UNIT / 2);
+
+    // After revoke the key cannot pay anyone.
+    ctx.mandate.revoke(&ctx.principal, &agent);
+    assert_contract_err!(
+        ctx.mandate
+            .try_pay_seller(&agent, &ctx.seller, &(UNIT / 4), &memo),
+        Error::MandateRevoked
+    );
+}
+
+#[test]
+fn pay_seller_is_refused_after_expiry_and_anyone_can_close() {
+    let env = Env::default();
+    let ctx = setup(&env);
+    ctx.mandate.pay_seller(&ctx.agent, &ctx.seller, &UNIT, &hash(&env, 44));
+    env.ledger().set_timestamp(EXPIRES + 1);
+    assert_contract_err!(
+        ctx.mandate
+            .try_pay_seller(&ctx.agent, &ctx.seller, &UNIT, &hash(&env, 45)),
+        Error::MandateExpired
+    );
+    let returned = ctx.mandate.close_expired(&ctx.agent);
+    assert_eq!(returned, BUDGET - UNIT);
+}
+
+#[test]
+fn a_dispute_bond_counts_against_the_daily_cap_too() {
+    let env = Env::default();
+    let ctx = setup(&env);
+    // 2 USDC per job, slightly under 2.1 USDC per day: the 2 USDC job fits,
+    // but the 0.1 USDC dispute bond would cross the daily cap.
+    let agent = Address::generate(&env);
+    ctx.mandate.set_mandate(
+        &ctx.principal,
+        &agent,
+        &CAP,
+        &(CAP + UNIT / 20 - 1),
+        &BUDGET,
+        &EXPIRES,
+        &Some(ctx.seller.clone()),
+    );
+    let job_id = ctx.mandate.create_job(
+        &agent,
+        &ctx.seller,
+        &CAP,
+        &hash(&env, 7),
+        &deadline(&env),
+        &3_600,
+    );
+    ctx.escrow
+        .deliver(&job_id, &ctx.seller, &hash(&env, 8), &String::from_str(&env, ""));
+    assert_contract_err!(
+        ctx.mandate
+            .try_dispute_delivery(&agent, &job_id, &hash(&env, 9), &3_000),
+        Error::AboveDailyCap
+    );
+    assert_eq!(ctx.escrow.get_job(&job_id).state, JobState::Delivered);
+}
+
+#[test]
 fn a_new_mandate_replaces_a_dead_one_and_returns_its_unspent_budget() {
     let env = Env::default();
     let ctx = setup(&env);
@@ -535,7 +786,7 @@ fn a_new_mandate_replaces_a_dead_one_and_returns_its_unspent_budget() {
     let before = ctx.token.balance(&ctx.principal);
     let new_expiry = EXPIRES + 14 * DAY;
     ctx.mandate
-        .set_mandate(&ctx.principal, &ctx.agent, &UNIT, &(3 * UNIT), &new_expiry, &None);
+        .set_mandate(&ctx.principal, &ctx.agent, &UNIT, &(3 * UNIT), &(3 * UNIT), &new_expiry, &None);
 
     // Old unspent (3 USDC) came back; the new budget (3 USDC) went in.
     assert_eq!(ctx.token.balance(&ctx.principal), before);
@@ -596,7 +847,7 @@ fn escrow_refusals_surface_as_escrow_rejected_without_changing_the_mandate() {
 fn version_and_config_are_readable() {
     let env = Env::default();
     let ctx = setup(&env);
-    assert_eq!(ctx.mandate.version(), String::from_str(&env, "1.0.0"));
+    assert_eq!(ctx.mandate.version(), String::from_str(&env, "2.0.0"));
     let cfg = ctx.mandate.get_config();
     assert_eq!(cfg.escrow, ctx.escrow.address);
     assert_eq!(cfg.token, ctx.token.address);
