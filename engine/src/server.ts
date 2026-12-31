@@ -6,6 +6,7 @@ import { canonicalize, caseIntegrity, hashCanonical, hashText, type Criterion, t
 import { Escrow } from './chain.js';
 import { formatUnits, loadConfig, parseUnits, TESTNET_USDC_ISSUER, type Config } from './config.js';
 import { Mandate, MandateError, loadMandateConfig, type MandateRuntime } from './mandate.js';
+import { AmountLimiter, clientIp, RateLimiter, type TakeResult } from './limits.js';
 import { relayPasskeyTx, type RelayRequest } from './relay.js';
 import { getPair, newPairCode, normalizePairCode, PAIR_TTL_MS, putPair, listPairs, type PairRequest } from './pairs.js';
 import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readCase, readReceipt, writeCase } from './store.js';
@@ -63,6 +64,18 @@ function deliverablePath(jobId: number): string {
 export function startServer(escrow: Escrow, cfg: Config, options: { port?: number } = {}): Server {
   const stats = { rulings: 0, jobsCreated: 0, paidCalls: 0 };
 
+  // Limits for the routes a hosted engine leaves open to the public (faucet,
+  // passkey relayer, pair asks, small public jobs). In-memory: reset on restart.
+  const windowMs = cfg.windowSeconds * 1000;
+  const faucetIpAmount = new AmountLimiter(cfg.faucetIpMax, windowMs);
+  const faucetIpCount = new RateLimiter(cfg.faucetIpMaxRequests, windowMs);
+  const friendbotIp = new RateLimiter(5, windowMs);
+  const relayIp = new RateLimiter(cfg.relayIpMax, windowMs);
+  const pairIp = new RateLimiter(cfg.pairIpMax, windowMs);
+  const publicJobIp = new RateLimiter(cfg.publicJobIpMax, windowMs);
+  const publicJobSpend = new AmountLimiter(cfg.publicJobDailyMax, 24 * 60 * 60 * 1000);
+  const hosted = cfg.adminToken !== null;
+
   // The mandate contract is optional at the server level: without its env vars
   // the escrow routes still work and the mandate / paid routes answer 503.
   let mandateRt: MandateRuntime | null = null;
@@ -107,11 +120,32 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
     const requestOrigin = request.headers.origin ?? null;
     const origin =
       requestOrigin && (cfg.origins.includes('*') || cfg.origins.includes(requestOrigin)) ? requestOrigin : null;
+    const ip = clientIp(request, cfg.trustProxy);
+    const tokenHeader = request.headers['x-engine-token'];
+    const token = Array.isArray(tokenHeader) ? tokenHeader[0] : tokenHeader;
+    const isAdmin = hosted && token === cfg.adminToken;
+    /// Routes that sign with a role key are refused when ENGINE_ADMIN_TOKEN is
+    /// set and the request does not carry it. Without the token the engine runs
+    /// in local mode (the old behaviour).
+    const refuseAdmin = (): boolean => {
+      if (!hosted || isAdmin) return false;
+      send(response, 401, { error: 'unauthorized', message: 'this route signs a Testnet transaction with the engine key; send the x-engine-token header' }, origin);
+      return true;
+    };
+    const refuseLimit = (result: Extract<TakeResult, { ok: false }>): void => {
+      response.writeHead(429, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'retry-after': String(result.retryAfterSeconds),
+        ...(origin ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}),
+      });
+      response.end(JSON.stringify({ error: 'rate_limited', message: `too many requests from this address; try again in ${result.retryAfterSeconds} s` }));
+    };
     if (request.method === 'OPTIONS') {
       response.writeHead(204, {
         ...(origin ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}),
         'access-control-allow-methods': 'GET, POST',
-        'access-control-allow-headers': 'content-type',
+        'access-control-allow-headers': 'content-type, x-engine-token',
         'access-control-max-age': '600',
       });
       response.end();
@@ -126,7 +160,22 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         send(
           response,
           200,
-          { ok: true, network: 'testnet', contractId: cfg.contractId, mandateContractId: mandateRt?.contractId ?? null, engine: 'rules', ...stats },
+          {
+            ok: true,
+            network: 'testnet',
+            contractId: cfg.contractId,
+            mandateContractId: mandateRt?.contractId ?? null,
+            engine: 'rules',
+            hosted,
+            limits: {
+              faucetIpMaxUsdc: formatUnits(cfg.faucetIpMax, cfg.usdcDecimals),
+              faucetIpMaxRequests: cfg.faucetIpMaxRequests,
+              publicJobMaxUsdc: formatUnits(cfg.publicJobMax, cfg.usdcDecimals),
+              publicJobIpMax: cfg.publicJobIpMax,
+              publicJobDailyMaxUsdc: formatUnits(cfg.publicJobDailyMax, cfg.usdcDecimals),
+            },
+            ...stats,
+          },
           origin,
         );
         return;
@@ -137,6 +186,11 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       // POST /api/faucet/friendbot — create and fund a new browser owner account
       // with XLM from Stellar's Testnet Friendbot (no extension, no wallet).
       if (method === 'POST' && url.pathname === '/api/faucet/friendbot') {
+        const limited = friendbotIp.take(ip);
+        if (!limited.ok) {
+          refuseLimit(limited);
+          return;
+        }
         const body = (await readBody(request)) as { account?: string };
         const account = typeof body.account === 'string' ? body.account.trim() : '';
         if (!/^G[A-Z2-7]{55}$/.test(account)) throw new Error('account must be a G... Stellar address');
@@ -183,6 +237,16 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         const amount = body.amount === undefined ? parseUnits('0.05', cfg.usdcDecimals) : parseUnits(String(body.amount), cfg.usdcDecimals);
         if (amount <= 0n) throw new Error('amount must be positive');
         if (amount > parseUnits('0.25', cfg.usdcDecimals)) throw new Error('the faucet gives at most 0.25 USDC');
+        const countCheck = faucetIpCount.take(ip);
+        if (!countCheck.ok) {
+          refuseLimit(countCheck);
+          return;
+        }
+        const amountCheck = faucetIpAmount.take(ip, amount);
+        if (!amountCheck.ok) {
+          refuseLimit(amountCheck);
+          return;
+        }
         let sent: { hash: string; ledger: number | null };
         try {
           sent = await escrow.transferUsdc(cfg.buyer, account, amount);
@@ -211,6 +275,11 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       // returns a short code; the owner opens /agents/pair/<CODE> to review the
       // limits and approve with a passkey (the approval is on chain).
       if (method === 'POST' && url.pathname === '/api/pair') {
+        const limited = pairIp.take(ip);
+        if (!limited.ok) {
+          refuseLimit(limited);
+          return;
+        }
         const body = (await readBody(request)) as {
           agent?: string;
           name?: string;
@@ -347,6 +416,11 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       // Passkey Kit wallet deploys.
       if (method === 'POST' && url.pathname === '/api/relay') {
         if (!mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the passkey relayer.');
+        const limited = relayIp.take(ip);
+        if (!limited.ok) {
+          refuseLimit(limited);
+          return;
+        }
         const body = (await readBody(request)) as RelayRequest;
         const relayed = await relayPasskeyTx(escrow, cfg, mandateRt.contractId, body);
         appendActivity({
@@ -378,6 +452,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       // POST /api/mandate — the principal gives an agent key a bounded budget.
       // The local engine signs with the recorded Testnet principal key (buyer).
       if (method === 'POST' && url.pathname === '/api/mandate') {
+        if (refuseAdmin()) return;
         if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
         const body = (await readBody(request)) as {
           agent?: string;
@@ -423,6 +498,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
 
       // POST /api/mandate/revoke — the principal ends the mandate in one call.
       if (method === 'POST' && url.pathname === '/api/mandate/revoke') {
+        if (refuseAdmin()) return;
         if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
         const body = (await readBody(request)) as { agent?: string };
         const agent = mandateAgent(body.agent);
@@ -440,6 +516,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
 
       // POST /api/mandate/close — anyone closes an expired mandate.
       if (method === 'POST' && url.pathname === '/api/mandate/close') {
+        if (refuseAdmin()) return;
         if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
         const body = (await readBody(request)) as { agent?: string };
         const agent = mandateAgent(body.agent);
@@ -458,6 +535,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       // POST /api/mandate/pay — the agent key pays the approved seller from the
       // budget (the payment step of an HTTP 402 / x402-style call).
       if (method === 'POST' && url.pathname === '/api/mandate/pay') {
+        if (refuseAdmin()) return;
         if (!mandate || !mandateRt) throw new Error('Set MANDATE_CONTRACT_ID and AGENT_SECRET in engine/.env to use the agent mandate.');
         const body = (await readBody(request)) as { seller?: string; amount?: string; memo?: string };
         const seller = typeof body.seller === 'string' && /^G[A-Z2-7]{55}$/.test(body.seller) ? body.seller : cfg.seller.publicKey();
@@ -489,7 +567,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
           send(response, 404, { error: 'not_found', message: `no recorded arbitration for job ${jobId}` }, origin);
           return;
         }
-        const resourceUrl = `http://127.0.0.1:${options.port ?? cfg.port}${X402_RESOURCE_PATH}?jobId=${jobId}`;
+        const resourceUrl = `${cfg.publicUrl ?? `http://127.0.0.1:${options.port ?? cfg.port}`}${X402_RESOURCE_PATH}?jobId=${jobId}`;
         const rawHeader = request.headers[X402_HEADER];
         const header = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
         const challenge = x402Challenge(cfg, mandateRt.contractId, resourceUrl);
@@ -642,6 +720,35 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         }
         const amount = parseUnits(String(body.amount ?? ''), cfg.usdcDecimals);
         if (amount <= 0n) throw new Error('amount must be positive');
+        // A hosted engine (ENGINE_ADMIN_TOKEN set) lets anyone open a small job
+        // inside a public cap; the token holder can open any job the contract allows.
+        if (!isAdmin) {
+          if (cfg.publicJobMax <= 0n || amount > cfg.publicJobMax) {
+            send(
+              response,
+              400,
+              {
+                error: 'bad_request',
+                message:
+                  cfg.publicJobMax > 0n
+                    ? `public jobs are capped at ${formatUnits(cfg.publicJobMax, cfg.usdcDecimals)} USDC per job`
+                    : 'public job creation is off on this engine',
+              },
+              origin,
+            );
+            return;
+          }
+          const ipCheck = publicJobIp.take(ip);
+          if (!ipCheck.ok) {
+            refuseLimit(ipCheck);
+            return;
+          }
+          const spendCheck = publicJobSpend.take('public', amount);
+          if (!spendCheck.ok) {
+            refuseLimit(spendCheck);
+            return;
+          }
+        }
         const seller = body.seller && /^G[A-Z2-7]{55}$/.test(body.seller) ? body.seller : cfg.seller.publicKey();
         if (seller === cfg.buyer.publicKey()) throw new Error('the buyer cannot be the seller');
         const criteria: Criterion[] = Array.isArray(body.criteria) && body.criteria.length > 0 ? body.criteria : [{ id: 'c1', text: 'The delivery meets the specification', weight: 1 }];
@@ -705,6 +812,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
 
       // POST /api/jobs/:id/:action — deliver | accept | dispute | respond | withdraw
       if (segments[0] === 'api' && segments[1] === 'jobs' && segments[2] && segments[3] && method === 'POST') {
+        if (refuseAdmin()) return;
         const jobId = Number(segments[2]);
         const action = segments[3];
         const body = (await readBody(request)) as { content?: string; uri?: string; offerBps?: number; askBps?: number; claim?: string; statement?: string };
@@ -809,6 +917,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
       // the chain's own pins and relays the verdict.
       const ruleMatch = /^\/api\/rule\/(\d+)$/.exec(url.pathname);
       if (method === 'POST' && ruleMatch) {
+        if (refuseAdmin()) return;
         const jobId = Number(ruleMatch[1]);
         const body = (await readBody(request)) as { case?: EvidenceCase; relay?: boolean };
         const evidenceCase = body.case ?? readCase(jobId) ?? undefined;
@@ -855,7 +964,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         {
           error: 'not_found',
           message:
-            'GET /health, /api/config, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity, /api/mandate, /paid/rule-analysis; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id, /api/mandate, /api/mandate/{revoke,close,pay}, /api/faucet',
+            'GET /health, /api/config, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity, /api/mandate, /paid/rule-analysis, /facilitator/supported; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id, /api/mandate, /api/mandate/{revoke,close,pay}, /api/faucet, /api/faucet/friendbot, /api/relay, /api/pair, /api/pair/:code/{complete,cancel}, /facilitator/{verify,settle}',
         },
         origin,
       );
@@ -865,8 +974,10 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
   });
 
   const port = options.port ?? cfg.port;
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`[engine] API on http://127.0.0.1:${port} (contract ${cfg.contractId})`);
+  server.listen(port, cfg.host, () => {
+    console.log(
+      `[engine] API on http://${cfg.host}:${port}${cfg.publicUrl ? ` (public URL ${cfg.publicUrl})` : ''} (contract ${cfg.contractId}; ${hosted ? 'hosted mode: buyer-key routes need x-engine-token' : 'local mode'})`,
+    );
   });
   return server;
 }

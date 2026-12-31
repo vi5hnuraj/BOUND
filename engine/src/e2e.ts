@@ -6,6 +6,7 @@ import path from 'node:path';
 import { caseIntegrity, hashCanonical, hashText, responseHashOf, type EvidenceCase, type JobTerms } from './canonical.js';
 import { Escrow } from './chain.js';
 import { ENGINE_DIR, formatUnits, loadConfig, parseUnits, STORE_DIR } from './config.js';
+import { AmountLimiter, RateLimiter } from './limits.js';
 import { ensureStore, jsonReplacer, readActivity, readCase, writeReceipt } from './store.js';
 import { localVerdictDigest } from './verdict.js';
 
@@ -145,13 +146,13 @@ function splitSettlement(amount: bigint, bond: bigint, fee: bigint, sellerAwardB
 
 type EngineServer = { base: string; stop: () => Promise<void> };
 
-async function startEngine(port: number): Promise<EngineServer> {
+async function startEngine(port: number, extraEnv: Record<string, string> = {}): Promise<EngineServer> {
   const tsx = path.join(ENGINE_DIR, 'node_modules', 'tsx');
   if (!existsSync(tsx)) throw new Error(`tsx not found at ${tsx}; run "npm install" in engine/ first`);
   // Start Node itself: on Windows node_modules/.bin/tsx is a shell script that spawn cannot run.
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
     cwd: ENGINE_DIR,
-    env: { ...process.env, ENGINE_PORT: String(port) },
+    env: { ...process.env, ENGINE_PORT: String(port), ENGINE_ADMIN_TOKEN: '', ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
@@ -351,6 +352,86 @@ async function main(): Promise<void> {
         const response = await api('GET', '/nope');
         assert.equal(response.status, 404);
         assert.equal(response.body['error'], 'not_found');
+      });
+
+      await step('limiters: per-IP request count and amount caps slide with the window', () => {
+        const count = new RateLimiter(2, 1000);
+        assert.equal(count.take('a', 0).ok, true);
+        assert.equal(count.take('a', 100).ok, true);
+        const third = count.take('a', 200);
+        assert.equal(third.ok, false);
+        if (!third.ok) assert.ok(third.retryAfterSeconds >= 1);
+        assert.equal(count.take('b', 200).ok, true);
+        assert.equal(count.take('a', 1001).ok, true);
+        const amount = new AmountLimiter(10n, 1000);
+        assert.equal(amount.take('ip', 6n, 0).ok, true);
+        assert.equal(amount.take('ip', 5n, 10).ok, false);
+        assert.equal(amount.take('ip', 4n, 20).ok, true);
+        assert.equal(amount.take('other', 10n, 20).ok, true);
+        assert.equal(amount.take('ip', 1n, 1001).ok, true);
+      });
+
+      await step('hosted mode: buyer-key routes need the admin token, public jobs are capped', async () => {
+        const token = 'e2e-admin-token-0123456789';
+        const hosted = await startEngine(TEST_PORT + 1, {
+          ENGINE_ADMIN_TOKEN: token,
+          ENGINE_PUBLIC_URL: `http://127.0.0.1:${TEST_PORT + 1}`,
+          PUBLIC_JOB_MAX_USDC: '0.05',
+          PUBLIC_JOB_DAILY_USDC: '0.10',
+          PUBLIC_JOB_IP_MAX: '2',
+          FAUCET_IP_MAX_USDC: '0.05',
+        });
+        try {
+          const h = makeClient(hosted.base);
+          const health = await h('GET', '/health');
+          assert.equal(health.body['hosted'], true);
+          assert.equal((health.body['limits'] as Record<string, unknown>)['publicJobMaxUsdc'], '0.05');
+
+          const capped = await h('POST', '/api/jobs', { title: 'Public test job', deliverableSpec: 'A one-line answer.', amount: '0.50' });
+          assert.equal(capped.status, 400);
+          assert.match(String(capped.body['message']), /capped at 0\.05 USDC/);
+
+          for (const route of [
+            '/api/jobs/1/accept',
+            '/api/jobs/1/deliver',
+            '/api/jobs/1/dispute',
+            '/api/jobs/1/respond',
+            '/api/jobs/1/withdraw',
+            '/api/mandate',
+            '/api/mandate/revoke',
+            '/api/mandate/close',
+            '/api/mandate/pay',
+            '/api/rule/1',
+          ]) {
+            const refused = await h('POST', route, {});
+            assert.equal(refused.status, 401, `${route} must need the token`);
+            assert.equal(refused.body['error'], 'unauthorized');
+          }
+
+          const wrong = await fetch(`${hosted.base}/api/mandate`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-engine-token': 'not-the-token' },
+            body: '{}',
+          });
+          assert.equal(wrong.status, 401);
+
+          // With the right token the gate opens; an empty body still fails validation, not auth.
+          const opened = await fetch(`${hosted.base}/api/mandate`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-engine-token': token },
+            body: '{}',
+          });
+          assert.equal(opened.status, 400);
+
+          const reads = await h('GET', '/api/config');
+          assert.equal(reads.status, 200);
+          const challenge = await h('GET', '/paid/rule-analysis?jobId=1');
+          assert.equal(challenge.status, 402);
+          const accepts = challenge.body['accepts'] as { resource?: string }[];
+          assert.equal(accepts[0]?.resource, `http://127.0.0.1:${TEST_PORT + 1}/paid/rule-analysis?jobId=1`);
+        } finally {
+          await hosted.stop();
+        }
       });
 
       // -------------------------------------------------------- 3. live run

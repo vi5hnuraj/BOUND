@@ -12,7 +12,8 @@
 import { getPair, normalizePairCode } from './pairs.js';
 import { loadConfig } from './config.js';
 
-const API = `http://127.0.0.1:${process.env.ENGINE_PORT ?? '8787'}`;
+const API = (process.env.ENGINE_PUBLIC_URL?.trim() || `http://127.0.0.1:${process.env.ENGINE_PORT ?? '8787'}`).replace(/\/+$/, '');
+const WEB = (process.env.WEB_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
 
 function arg(args: string[], name: string): string | undefined {
   const index = args.indexOf(`--${name}`);
@@ -40,7 +41,7 @@ async function requestAsk(args: string[]): Promise<void> {
   if (!response.ok || !json.pair) throw new Error(json.message ?? json.error ?? `engine answered ${response.status}`);
   const pair = json.pair;
   console.log(`\n  Pair code: ${pair.code}`);
-  console.log(`  Owner link: http://localhost:3000/agents/pair/${pair.code}`);
+  console.log(`  Owner link: ${WEB}/agents/pair/${pair.code}`);
   console.log(`  Ask: ${pair.totalBudget} USDC budget, ${pair.perDayCap} per day, ${pair.perJobCap} per job, agent ${pair.agent}`);
   console.log('\n  Waiting for the owner to approve with a passkey (Ctrl-C to stop) ...');
   const deadline = Date.now() + 15 * 60 * 1000;

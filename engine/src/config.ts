@@ -22,7 +22,19 @@ export interface Config {
   usdcSacId: string;
   usdcDecimals: number;
   port: number;
+  host: string;
   origins: string[];
+  publicUrl: string | null;
+  adminToken: string | null;
+  trustProxy: boolean;
+  windowSeconds: number;
+  faucetIpMax: bigint;
+  faucetIpMaxRequests: number;
+  relayIpMax: number;
+  pairIpMax: number;
+  publicJobMax: bigint;
+  publicJobIpMax: number;
+  publicJobDailyMax: bigint;
   owner: Keypair;
   buyer: Keypair;
   seller: Keypair;
@@ -50,6 +62,29 @@ function testnetHost(url: string, name: string): string {
     throw new Error(`Refusing to run: ${name} (${parsed.hostname}) is not a Stellar Testnet host. This engine is Testnet-only.`);
   }
   return url;
+}
+
+function optionalNumber(name: string, fallback: number, min = 0, max = Number.MAX_SAFE_INTEGER): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min || value > max) {
+    throw new Error(`${name} must be a number between ${min} and ${max}`);
+  }
+  return value;
+}
+
+function optionalUrl(name: string): string | null {
+  const raw = process.env[name]?.trim();
+  if (!raw) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`${name} is not a valid URL`);
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error(`${name} must be an http or https URL`);
+  return raw.replace(/\/+$/, '');
 }
 
 function keypairFromSecret(name: string): Keypair {
@@ -86,6 +121,12 @@ export function loadConfig(): Config {
     throw new Error('USDC_DECIMALS must be an integer between 0 and 18');
   }
 
+  const adminTokenRaw = process.env.ENGINE_ADMIN_TOKEN?.trim() ?? '';
+  if (adminTokenRaw !== '' && adminTokenRaw.length < 16) {
+    throw new Error('ENGINE_ADMIN_TOKEN must be at least 16 characters');
+  }
+  const amountFromEnv = (name: string, fallback: string): bigint => parseUnits(process.env[name]?.trim() || fallback, usdcDecimals);
+
   return {
     networkPassphrase,
     rpcUrl,
@@ -93,10 +134,22 @@ export function loadConfig(): Config {
     usdcSacId,
     usdcDecimals,
     port: Number(process.env.ENGINE_PORT?.trim() || '8787'),
+    host: process.env.ENGINE_HOST?.trim() || '127.0.0.1',
     origins: (process.env.ENGINE_ORIGINS ?? '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
+    publicUrl: optionalUrl('ENGINE_PUBLIC_URL'),
+    adminToken: adminTokenRaw === '' ? null : adminTokenRaw,
+    trustProxy: /^(1|true|yes)$/i.test(process.env.TRUST_PROXY?.trim() ?? ''),
+    windowSeconds: optionalNumber('LIMIT_WINDOW_SECONDS', 3600, 10, 7 * 24 * 3600),
+    faucetIpMax: amountFromEnv('FAUCET_IP_MAX_USDC', '0.10'),
+    faucetIpMaxRequests: optionalNumber('FAUCET_IP_MAX_REQUESTS', 3, 1, 1000),
+    relayIpMax: optionalNumber('RELAY_IP_MAX', 10, 1, 1000),
+    pairIpMax: optionalNumber('PAIR_IP_MAX', 10, 1, 1000),
+    publicJobMax: amountFromEnv('PUBLIC_JOB_MAX_USDC', '0.05'),
+    publicJobIpMax: optionalNumber('PUBLIC_JOB_IP_MAX', 2, 1, 1000),
+    publicJobDailyMax: amountFromEnv('PUBLIC_JOB_DAILY_USDC', '0.25'),
     owner: keypairFromSecret('OWNER_SECRET'),
     buyer: keypairFromSecret('BUYER_SECRET'),
     seller: keypairFromSecret('SELLER_SECRET'),
