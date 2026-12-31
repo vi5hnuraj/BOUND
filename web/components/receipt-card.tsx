@@ -56,7 +56,7 @@ export function ReceiptCard({ job }: { job: Receipt }) {
         <dt className="text-fg-3">signed by</dt>
         <dd>
           <Hash value={job.arbiter} kind="address" />
-          <span className="ml-2 text-fg-3">· {arbitration.model}, authorised by the refund key on chain</span>
+          <span className="ml-2 text-fg-3">· {arbitration.model}, authorised by the referee&apos;s key on chain</span>
         </dd>
         <dt className="text-fg-3">certification</dt>
         <dd className={arbitration.certified ? 'text-ref' : 'text-fail'}>
