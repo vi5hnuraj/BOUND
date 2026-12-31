@@ -147,6 +147,9 @@ await check('/quote: 10.00 USDC accepted pays the seller 9.75 USDC', async () =>
   const text = await page.locator('body').innerText();
   assert.ok(text.includes('0.50 USDC'), 'arbitration fee floor not shown');
   assert.ok(text.includes('Seller receives'), 'dispute payout not shown');
+  // Crossed offers have no payout to show.
+  await page.getByLabel("Buyer's offer (bps)").fill('9000');
+  await page.getByText('Shown once the two offers no longer cross.').waitFor({ timeout: 5000 });
 });
 
 await check('/dashboard/new: terms hash preview updates when the terms change', async () => {

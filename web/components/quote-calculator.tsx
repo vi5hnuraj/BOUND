@@ -77,6 +77,8 @@ export function QuoteCalculator({
 
   const overCap = units !== null && units > BigInt(maxJobAmount);
   const badOffers = offerLow > offerHigh;
+  // Crossed offers have no range to settle in, so there is no dispute payout to show.
+  const dispute = badOffers ? null : result;
 
   return (
     <div className="stage">
@@ -138,9 +140,9 @@ export function QuoteCalculator({
                   style={{ left: `${offerLow / 100}%`, width: `${(offerHigh - offerLow) / 100}%` }}
                 />
               )}
-              {result ? (
-                <span className="absolute -top-7 flex -translate-x-1/2 flex-col items-center transition-[left] duration-300" style={{ left: `${result.awarded / 100}%` }}>
-                  <span className={`text-[15px] font-semibold leading-none num ${result.awarded !== awardBps ? 'text-pip' : 'text-ref'}`}>{pct(result.awarded)}</span>
+              {dispute ? (
+                <span className="absolute -top-7 flex -translate-x-1/2 flex-col items-center transition-[left] duration-300" style={{ left: `${dispute.awarded / 100}%` }}>
+                  <span className={`text-[15px] font-semibold leading-none num ${dispute.awarded !== awardBps ? 'text-pip' : 'text-ref'}`}>{pct(dispute.awarded)}</span>
                   <span className="mt-1.5 h-[46px] w-[3px] rounded bg-fg" />
                 </span>
               ) : null}
@@ -191,45 +193,45 @@ export function QuoteCalculator({
               <Icon name="scale" className="h-[18px] w-[18px] text-ref" />
               If the buyer disputes
             </h2>
-            {result ? (
+            {dispute ? (
               <>
                 <div className="mt-4">
                   <Split
                     parts={[
-                      ['seller', result.split.sellerAmount, 'var(--color-bolt-fill)'],
-                      ['buyer', result.split.buyerAmount, 'var(--color-pip-fill)'],
-                      ['fee', result.fee, 'var(--color-ref-fill)'],
+                      ['seller', dispute.split.sellerAmount, 'var(--color-bolt-fill)'],
+                      ['buyer', dispute.split.buyerAmount, 'var(--color-pip-fill)'],
+                      ['fee', dispute.fee, 'var(--color-ref-fill)'],
                     ]}
                   />
                 </div>
                 <dl className="mt-2 divide-y divide-line">
                   <Line label="Seller receives" tone="text-bolt">
-                    {exact(result.split.sellerAmount)} USDC
+                    {exact(dispute.split.sellerAmount)} USDC
                   </Line>
                   <Line label="Buyer receives" tone="text-pip">
-                    {exact(result.split.buyerAmount)} USDC
+                    {exact(dispute.split.buyerAmount)} USDC
                   </Line>
                   <Line label="Arbitration fee, raised to the floor and capped at the amount" tone="text-ref">
-                    {exact(result.fee)} USDC
+                    {exact(dispute.fee)} USDC
                   </Line>
-                  <Line label="Award after the offers" tone={result.awarded !== awardBps ? 'text-pip' : ''}>
-                    {result.awarded} bps
+                  <Line label="Award after the offers" tone={dispute.awarded !== awardBps ? 'text-pip' : ''}>
+                    {dispute.awarded} bps
                   </Line>
-                  <Line label="Dispute bond, posted by the buyer">{exact(result.bond)} USDC</Line>
-                  <Line label="Bond returned to the seller">{exact(result.split.bondToSeller)} USDC</Line>
+                  <Line label="Dispute bond, posted by the buyer">{exact(dispute.bond)} USDC</Line>
+                  <Line label="Bond returned to the seller">{exact(dispute.split.bondToSeller)} USDC</Line>
                 </dl>
-                {result.awarded !== awardBps ? (
+                {dispute.awarded !== awardBps ? (
                   <p className="mt-3 rounded-xl border border-pip-dim bg-ink-2 px-4 py-3 text-[14px] text-pip">
-                    Clamped: {awardBps} bps is outside the offers and settles at {result.awarded} bps.
+                    Clamped: {awardBps} bps is outside the offers and settles at {dispute.awarded} bps.
                   </p>
                 ) : null}
                 <p className="mt-3 text-[13.5px] leading-relaxed text-fg-3">
-                  Seller, buyer and arbitration fee add up to {exact(result.split.sellerAmount + result.split.buyerAmount + result.fee)} USDC:
+                  Seller, buyer and arbitration fee add up to {exact(dispute.split.sellerAmount + dispute.split.buyerAmount + dispute.fee)} USDC:
                   the escrowed amount plus the bond.
                 </p>
               </>
             ) : (
-              <p className="mt-3 text-[14.5px] text-fg-3">Shown once the amount is valid.</p>
+              <p className="mt-3 text-[14.5px] text-fg-3">{badOffers ? 'Shown once the two offers no longer cross.' : 'Shown once the amount is valid.'}</p>
             )}
           </div>
         </section>
