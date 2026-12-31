@@ -29,7 +29,7 @@ No keys, no signing, no network calls at render time: the app reads `../engine/s
 | `/explorer`, `/explorer/[id]` | All jobs, all on-chain steps with hashes, actor feed, balances. |
 | `/proof/[id]` | Shareable receipt for one job. |
 | `/cases`, `/cases/[id]` | The dispute corpus: terms, evidence bundle, seller response, rule arithmetic. |
-| `/agents`, `/agents/[owner]`, `/arbiters`, `/reputation/[addr]` | The parties and the referee as recorded in the snapshot; the **Give an agent a key** panel (create an agent key in the browser, approve budget / per-job cap / daily cap / allowed seller / expiry, revoke in one tap — the local engine API must be running); and the recorded mandate panel for job 6 (budget, per-job cap, daily cap, allowed seller, expiry, refused calls, x402 paid call, transactions). |
+| `/agents`, `/agents/[owner]`, `/arbiters`, `/reputation/[addr]` | The parties and the referee as recorded in the snapshot; the **Give an agent a key** panel (owner account made in the browser, funded from the Testnet faucet, agent key created in the browser, approve budget / per-job cap / daily cap / allowed seller / expiry and revoke signed in the browser — the local engine API must be running for state reads and the faucet); and the recorded mandate panel for job 6 (budget, per-job cap, daily cap, allowed seller, expiry, refused calls, x402 paid call, transactions). |
 | `/quote` | Calculator: accept payout, dispute payout, fee floor, bond, clamp to offers. |
 | `/console` | Contract config, guardrails, engine API route table, curl and CLI commands, raw snapshot. |
 
@@ -40,4 +40,4 @@ No keys, no signing, no network calls at render time: the app reads `../engine/s
 - `app/`: the routes above; every page is `force-dynamic` so a new snapshot shows up without a rebuild.
 - `e2e/smoke.mjs`: the browser test (`npm run e2e`).
 
-The browser holds no principal keys. Creating a job from `/dashboard/new` and approving or revoking an agent mandate on `/agents` require the engine API running on `127.0.0.1:8787` with Testnet keys in `engine/.env`; the engine signs those calls with the principal key. The Give an agent a key panel makes the agent keypair in the browser tab and shows the secret once; it is never sent to the engine or stored.
+Creating a job from `/dashboard/new` uses the engine API on `127.0.0.1:8787` (Testnet keys in `engine/.env`; the engine signs those calls). The Give an agent a key panel on `/agents` needs the engine API only for chain reads and the faucet: it makes an owner key in the browser tab (kept in `sessionStorage` for the tab session; the tab is the wallet for that owner account), funds it from Stellar Friendbot and the Testnet USDC faucet, makes the agent keypair in the browser (secret shown once, never sent anywhere), and signs `set_mandate` and `revoke` with the owner key in the browser. `lib/mandate-bindings.ts` is the browser copy of the generated mandate client.

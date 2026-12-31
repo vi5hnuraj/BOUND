@@ -167,7 +167,7 @@ Honest caveats:
 - Every job so far was opened by us. No outside user has run a job yet.
 - The agent mandate is narrow: one principal, one agent key, one allowed seller, one escrow. Job #6 (v2) ended by expiry (the key was refused with `MandateExpired`, then anyone closed the mandate); job #5 (v1) ended by revoke.
 - The paid endpoint is x402-style, not a full x402 facilitator or MPP implementation. It serves one recorded rule analysis for 0.01 USDC, paid with `pay_seller` through the mandate; replay protection lives in one engine process.
-- The Agents page has the full give-a-key flow (create the agent key in the browser, approve limits, revoke in one tap), but the approve and revoke transactions are signed by the local engine with the Testnet principal key, not by a browser wallet (no Freighter or passkey signing).
+- The Agents page give-a-key flow needs no wallet extension: the browser makes an owner account, funds it from the Testnet faucet (Stellar Friendbot XLM + 0.15 Testnet USDC from the recorded buyer account, with a USDC trustline signed in the browser), makes an agent key, and signs `set_mandate` and `revoke` with the owner key in the tab. It is a device key kept in the tab session (like a testing key), not a passkey smart account or a wallet extension, so the tab is the wallet: anyone with the tab can spend that owner account. The engine-signed `/api/mandate` routes still exist for scripts.
 - Not audited. Testnet only. Do not put real money in it.
 - No demo video yet; the 90-second script is in [`SUBMISSION.md`](SUBMISSION.md).
 
@@ -205,9 +205,9 @@ Anyone can re-run steps 1–5 from the case files in [`engine/store/cases`](engi
 cd web && npm install && npm run dev     # http://127.0.0.1:3000
 ```
 
-It reads `engine/store/snapshot.json` and the case files from the engine's store. It shows the five Testnet jobs with their real hashes, and the agent mandate on the Agents page. `npm run build && npm run start` serves the production build. Point `ENGINE_STORE_DIR` at another store to change the data.
+It reads `engine/store/snapshot.json` and the case files from the engine's store. It shows the six Testnet jobs with their real hashes, and the agent mandate on the Agents page. `npm run build && npm run start` serves the production build. Point `ENGINE_STORE_DIR` at another store to change the data.
 
-**The **Agents** page has a **Give an agent a key** panel: it makes an agent keypair in your browser (the secret is shown once), approves limits with one on-chain `set_mandate` call, and revokes in one tap. The engine API must be running for that panel (`npm run server`); the engine signs those calls with the Testnet principal key.
+**The Agents page has a Give an agent a key panel.** With the engine API running (`npm run server`), the browser makes an owner account, funds it from the Testnet faucet (`POST /api/faucet/friendbot` gives Friendbot XLM; the browser adds the USDC trustline; `POST /api/faucet` gives 0.15 Testnet USDC from the recorded buyer account), makes an agent keypair (secret shown once), and signs `set_mandate` and `revoke` with the owner key in the browser. The engine reads chain state and runs the faucet; it does not sign these calls. The engine-signed routes (`POST /api/mandate`, `/api/mandate/revoke`) still work for scripts.
 
 **The engine API (local, holds Testnet keys):****
 
