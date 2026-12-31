@@ -43,15 +43,21 @@ x402 paid transaction carries a USDC transfer from the mandate contract to the a
 
 ### Engine API
 
-- The engine listens on `127.0.0.1` only. CORS is limited to `ENGINE_ORIGINS`.
+- The engine listens on `ENGINE_HOST` (default `127.0.0.1`). CORS is limited to `ENGINE_ORIGINS`. For a public engine set
+  `ENGINE_ADMIN_TOKEN`: routes that sign with a role key (deliver/accept/dispute/respond/withdraw, rule, engine-signed
+  mandate writes) then need the header `x-engine-token`. The faucet, Friendbot, relayer, pair asks and small public
+  jobs stay open with in-memory per-IP limits (faucet 0.10 USDC and 3 requests per hour; relayer and pair asks 10 per
+  hour; public jobs at most 0.05 USDC each, 2 per IP per hour, 0.25 USDC in total per day). Hosted mode only reduces
+  what a stranger can spend: the throwaway buyer key still holds a small balance, so do not put real money in it.
+  The counters live in memory and reset on restart.
 - `POST /api/relay` (passkey relayer) accepts only one host function per request: mandate `set_mandate` or
   `revoke` on the configured mandate contract, or a `createContractV2` deploy of the Passkey Kit wallet WASM
   (`97ce0478…a764e`). It simulates first and refuses anything else. It signs the outer envelope with the
   buyer key (fee payer) and never signs a smart account's auth entry. It cannot move any user's USDC.
 - `POST /api/faucet` sends at most 0.25 Testnet USDC per call (0.05 by default) from the throwaway buyer
   account to a `G...` or `C...` address; `POST /api/faucet/friendbot` only calls Stellar Friendbot for a new
-  account. This is a demo faucet, not a service; the buyer account is finite (about 2.00 USDC left after the seller moved 2.00 USDC to it; each
-  faucet grant is 0.05 USDC).
+  account. This is a demo faucet, not a service; the buyer account is finite (about 1.87 USDC left after the seller moved 2.00 USDC to it; each
+  faucet grant is 0.05 USDC, and the hosted faucet limits each IP).
 - `POST /api/pair` stores an ask, not an approval. `complete` checks the mandate on chain (agent, principal,
   total budget, per-job cap, daily cap, allowed seller active) before marking it approved. A pair code is
   not a secret: anyone with the code can view the ask or complete it, but only the principal account can

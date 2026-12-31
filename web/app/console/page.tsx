@@ -53,7 +53,7 @@ const ENDPOINTS: Endpoint[] = [
 const BASE = 'http://127.0.0.1:8787';
 
 const START: [IconName, string, string, string][] = [
-  ['play', 'Start the engine', 'cd engine && npm run server', 'Needs engine/.env with testnet keys. Listens on 127.0.0.1:8787 only.'],
+  ['play', 'Start the engine', 'cd engine && npm run server', 'Needs engine/.env with testnet keys. ENGINE_HOST selects the listen address (default 127.0.0.1, port 8787).'],
   ['activity', 'Health', `curl -s ${BASE}/health`, 'Shows the contract id and counters.'],
   ['search', 'Read a job', `curl -s ${BASE}/api/jobs/1 | jq '.receipt.arbitration.verdict'`, 'The verdict the contract certified for job 1.'],
 ];
@@ -148,6 +148,9 @@ export default function ConsolePage() {
           Writes are refused when the contract says no: wrong state, outside the windows, award outside the offers, over a cap, or
           paused. The engine holds the buyer, seller, referee, treasury and owner keys of Stellar Testnet in{' '}
           <code className="font-mono text-[13px]">engine/.env</code> for local operation only. Do not use these keys on mainnet.
+          For a hosted engine, set <code className="font-mono text-[13px]">ENGINE_ADMIN_TOKEN</code>: routes that sign with a
+          role key then need the <code className="font-mono text-[13px]">x-engine-token</code> header, while the faucet, the
+          passkey relayer, pair asks and small public jobs stay open with per-IP limits.
         </Notice>
       </Body>
 

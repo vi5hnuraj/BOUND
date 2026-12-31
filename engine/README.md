@@ -17,11 +17,11 @@ cp .env.example .env    # fill the five funded Testnet secret keys + ESCROW_CONT
 | Command | What it does |
 | --- | --- |
 | `npm run status` | Reads the contract config, caps, role balances and receipts from Testnet. |
-| `npm run server` | Starts the HTTP API on `127.0.0.1:8787`. |
+| `npm run server` | Starts the HTTP API on `ENGINE_HOST:ENGINE_PORT` (default `127.0.0.1:8787`). Set `ENGINE_ADMIN_TOKEN` for hosted mode. |
 | `npm run demo` | Runs the 5 USDC dispute flow end to end and rewrites `store/`. |
 | `npm run demo -- --no-dispute --accept --refund` | Runs the accept flow and the missed-deadline refund flow. |
 | `npm run mandate` | Mandate v2 live run: sets a 0.50 USDC mandate for the delegated agent key (0.25 per job, 0.30 per day, only the seller Bolt, 75 seconds), shows refused calls (over the per-job cap, wrong seller, over the daily cap), serves an x402 paid endpoint on port 8798 (402 challenge, 0.01 USDC paid with `pay_seller`, `X-PAYMENT` proof, `X-PAYMENT-RESPONSE`, replay refused), runs one 0.25 USDC job through the mandate, waits for expiry (`MandateExpired`), closes the expired mandate and returns the unspent 0.24 USDC. Spends 0.26 USDC of the principal's balance; rewrites the job 6 receipt and the snapshot's `mandate` block. |
-| `npm run e2e` | Automated test: offline rule maths (case files, hashes, digest, payout) and every API read/refusal, on its own server on port 8799. Spends nothing. |
+| `npm run e2e` | Automated test: 17 checks — offline rule maths (case files, hashes, digest, payout), every API read/refusal, the limiters, and hosted mode (admin token gate, public job cap, public URL). Own servers on ports 8799 and 8800. Spends nothing. |
 | `npm run e2e -- --live` | Also runs one real 1.00 USDC job through the API (create, fund, deliver, dispute, respond, rule, withdraw) and records it in the store and snapshot. Spends Testnet USDC. |
 | `npx tsc --noEmit` | Typecheck. |
 
@@ -31,7 +31,8 @@ The demo spends Testnet USDC from the buyer account. Fund the party accounts bef
 
 | File | Role |
 | --- | --- |
-| `src/config.ts` | Loads `.env`, formats and parses token units. |
+| `src/config.ts` | Loads `.env` (keys, roles, host, public URL, hosted-mode limits), formats and parses token units. |
+| `src/limits.ts` | In-memory sliding-window request and amount limits per IP (`RateLimiter`, `AmountLimiter`) and the client address helper. |
 | `src/chain.ts` | `Escrow` wrapper over the generated bindings; `ContractError`; `balanceOf`, `getCredits`, `settlementPreview`, `verdictDigest`. |
 | `src/canonical.ts` | Canonical JSON (sorted keys), sha256 helpers, criterion types, case integrity. |
 | `src/checks.ts` | The machine checks: `json`, `jsonKeys`, `count`, `language`, `regex`, `contains`. |
@@ -71,3 +72,13 @@ Passkey relayer: `POST /api/relay` `{ func, auth }` — `func` is base64 `HostFu
 Pair codes: `POST /api/pair` `{ agent, name?, role?, totalBudget, perJobCap, perDayCap, expiresInSeconds, allowedSeller? }` → `{ pair }` with a code like `ABCD-EFGH` (ask expires after 30 min). `GET /api/pair/:code` → `{ pair }`; `POST /api/pair/:code/complete` `{ tx, principal }` checks the on-chain mandate (agent, principal, total budget, per-job cap, daily cap, allowed seller) and marks the ask approved; `POST /api/pair/:code/cancel` withdraws it. Agent side CLI: `npm run pair -- request --agent G... [--budget 0.04 --per-day 0.02 --per-job 0.02 --minutes 30 --seller G...]`, `npm run pair -- status CODE`, `npm run pair -- cancel CODE`.
 
 Refusals return JSON `{ error, message }` or `{ error: "refused", reasons }`.
+
+## Hosting
+
+The engine runs in local mode or hosted mode. Local (default): `ENGINE_HOST=127.0.0.1`, no admin token, every route open. Hosted: set `ENGINE_ADMIN_TOKEN` (16+ chars), `ENGINE_HOST=0.0.0.0` (or the host address), `ENGINE_PUBLIC_URL=https://<engine host>` (used in the x402 challenge), `ENGINE_ORIGINS=https://<web host>`, and `TRUST_PROXY=1` behind a reverse proxy so the per-IP limits read the first `X-Forwarded-For` address. On the web host set `NEXT_PUBLIC_ENGINE_URL=https://<engine host>`. `GET /health` shows `hosted` and the active `limits`.
+
+Open to the public in hosted mode, limited per IP in a sliding window (`LIMIT_WINDOW_SECONDS`, default 3600): all reads; `POST /api/faucet` (`FAUCET_IP_MAX_USDC` 0.10, `FAUCET_IP_MAX_REQUESTS` 3); `POST /api/faucet/friendbot` (5); `POST /api/relay` (`RELAY_IP_MAX` 10); `POST /api/pair` (`PAIR_IP_MAX` 10), `/api/pair/:code/{complete,cancel}`; `/facilitator/*`; and `POST /api/jobs` with a public cap: `PUBLIC_JOB_MAX_USDC` (0.05) per job, `PUBLIC_JOB_IP_MAX` (2) jobs per IP per window, `PUBLIC_JOB_DAILY_USDC` (0.25) in total per rolling day.
+
+Need `x-engine-token: <ENGINE_ADMIN_TOKEN>` in hosted mode: `POST /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `POST /api/rule/:id`, `POST /api/mandate`, `/api/mandate/{revoke,close,pay}`. A refusal is `401 { "error": "unauthorized" }` or `429 { "error": "rate_limited" }` with `Retry-After`. The counters live in the process memory and reset on restart; the pilot account is a throwaway Testnet key with a small balance.
+
+Live check of hosted mode on port 8788 (local): second faucet grant from one IP `429`; 0.50 USDC public job `400` (“capped at 0.05 USDC”); 0.04 USDC public job created and funded on Testnet (job 7, create `3e8be1f1…`, fund `b4fc787e…`); second public job from the same IP `429`; accept without the token `401`; deliver/accept/withdraw with the token `200` (`d1d8a832…`, `db264c29…`, `6f8c5a64…`); x402 challenge `resource` = `ENGINE_PUBLIC_URL`; passkey panel through the relayer against that engine worked (faucet `f8c15a9d…`).

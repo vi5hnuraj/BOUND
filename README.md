@@ -161,8 +161,8 @@ Job #5 ran on the first mandate deployment (v1) at `CBGGJLS5H2O2BIVTV6DPTZGR7B2W
 
 - **Launch guards:** 500 USDC per job and 25,000 USDC across open jobs; platform fee 2.5% (cap 5%), arbitration fee 5% (cap 10%) with a 0.50 USDC floor; dispute bond 5%; protocol cut and referral share 20% each; pause switch. All settable by the owner, hard-capped in code.
 - **Real jobs:** six have run end to end on Testnet, including two disputes settled by rule and two jobs created and accepted through the agent mandate (v1 and v2). Receipts are in `engine/store/receipts/`, evidence in `engine/store/cases/` and `reports/`.
-- **Tests:** 30 escrow unit tests, 24 mandate unit tests, 15 engine e2e checks offline (24 with one live job through the API), 40 browser checks in Chrome, and `node tools/verify-testnet.mjs` (11 checks that re-read the recorded transactions and mandate from Testnet). Web typecheck and production build pass; all 18 routes return 200 against the recorded store.
-- **Balances after job #6 (recorded):** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0. Live now the buyer has about 2.005 USDC (the seller moved 2.00 USDC to it to fuel the Testnet faucet) and the seller 5.6575 USDC: the faucet grants (0.05 USDC each) and test mandates came from the buyer account.
+- **Tests:** 30 escrow unit tests, 24 mandate unit tests, 17 engine e2e checks offline (26 with one live job through the API), 40 browser checks in Chrome, and `node tools/verify-testnet.mjs` (11 checks that re-read the recorded transactions and mandate from Testnet). Web typecheck and production build pass; all 18 routes return 200 against the recorded store.
+- **Balances after job #6 (recorded):** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0. Live now the buyer has about 1.865 USDC (after two 0.05 USDC faucet grants and a 0.04 USDC public test job; the seller moved 2.00 USDC to it to fuel the Testnet faucet) and the seller 5.6965 USDC: the faucet grants and test mandates came from the buyer account.
 
 Honest caveats:
 
@@ -230,13 +230,21 @@ The same ask can be made from the Agents page: **Ask for a key (get a pair link)
 cd engine
 npm install
 cp .env.example .env    # fill the five Testnet secret keys (S...) and ESCROW_CONTRACT_ID
-npm run server          # http://127.0.0.1:8787  (127.0.0.1 only)
+npm run server          # http://127.0.0.1:8787  (ENGINE_HOST; default 127.0.0.1)
 npm run status          # read config, caps, balances and receipts from chain
 ```
 
 Variables (names only, see `engine/.env.example`): `STELLAR_NETWORK`, `STELLAR_RPC_URL`, `STELLAR_NETWORK_PASSPHRASE`, `ESCROW_CONTRACT_ID`, `USDC_SAC_ID`, `USDC_DECIMALS`, `OWNER_SECRET`, `BUYER_SECRET`, `SELLER_SECRET`, `ARBITER_SECRET`, `TREASURY_SECRET`, `ENGINE_PORT`, `ENGINE_ORIGINS`; for the mandate demo also `MANDATE_CONTRACT_ID` and `AGENT_SECRET`. No real values are in the repository.
 
 Routes: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate`, `/api/pair/:code`, `/facilitator/supported`, `/paid/rule-analysis`; `POST /api/jobs`, `/api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `/api/rule/:id`, `/api/mandate`, `/api/mandate/{revoke,close,pay}`, `/api/faucet/friendbot`, `/api/faucet`, `/api/relay`, `/api/pair`, `/api/pair/:code/{complete,cancel}`, `/facilitator/verify`, `/facilitator/settle`. The web console page lists them.
+
+**Host the engine (public demo):**
+
+The engine has a local mode and a hosted mode. Local is the default: `ENGINE_HOST=127.0.0.1`, no admin token, every route open. For a hosted engine set `ENGINE_HOST=0.0.0.0` (or the host's address), `ENGINE_PUBLIC_URL=https://<engine host>`, `ENGINE_ORIGINS=https://<web host>`, `ENGINE_ADMIN_TOKEN=<16+ chars>` and `TRUST_PROXY=1` behind a reverse proxy; on the web app set `NEXT_PUBLIC_ENGINE_URL=https://<engine host>`. All settings are in `engine/.env.example`.
+
+What stays public in hosted mode, with limits per IP in a sliding window (`LIMIT_WINDOW_SECONDS`, default 3600): all reads; `POST /api/faucet` (`FAUCET_IP_MAX_USDC` 0.10 and `FAUCET_IP_MAX_REQUESTS` 3), `POST /api/faucet/friendbot` (5); `POST /api/relay` (`RELAY_IP_MAX` 10); `POST /api/pair` (`PAIR_IP_MAX` 10); the facilitator verify/settle routes; and `POST /api/jobs` inside a public cap: at most `PUBLIC_JOB_MAX_USDC` (0.05) per job, `PUBLIC_JOB_IP_MAX` (2) jobs per IP per window and `PUBLIC_JOB_DAILY_USDC` (0.25) in total. These routes need the header `x-engine-token: <ENGINE_ADMIN_TOKEN>`: `POST /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `POST /api/rule/:id` and the engine-signed mandate routes (`POST /api/mandate`, `/api/mandate/{revoke,close,pay}`). A refusal is `401 { error: "unauthorized" }` or `429 { error: "rate_limited" }` with `Retry-After`. The counters live in the engine process memory and reset on restart.
+
+The hosted-mode live test (local engine on port 8788 with `ENGINE_ADMIN_TOKEN`) checked: the second faucet grant from one IP is refused (429); a 0.50 USDC public job is refused (400, cap 0.05 USDC); a 0.04 USDC public job was created and funded on Testnet (job 7, create tx `3e8be1f1…`, fund tx `b4fc787e…`; the six recorded jobs in the snapshot are unchanged); a second public job from the same IP was refused (429); accept without the token was refused (401); deliver, accept and seller withdraw with the token worked (txs `d1d8a832…`, `db264c29…`, `6f8c5a64…`, seller paid 0.039 USDC); the x402 challenge used `ENGINE_PUBLIC_URL`; and the passkey panel on `/agents` (web started with `NEXT_PUBLIC_ENGINE_URL` pointing at that engine) created a wallet, funded 0.05 USDC from the faucet (tx `f8c15a9d…`), approved and revoked a mandate through the relayer.
 
 **The live demo (spends Testnet USDC):**
 
@@ -247,7 +255,7 @@ npm run demo -- --no-dispute --accept --refund   # accept flow and refund-after-
 npm run mandate              # mandate v2: daily cap, a 0.01 USDC HTTP 402 paid API call (replay refused), a 0.25 USDC job, then expiry and close
 ```
 
-The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account has about 2.005 USDC now (the seller moved 2.00 USDC to it to fuel the 0.05 USDC faucet grants), which is not enough for another 5 USDC flagship run.
+The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account has about 1.865 USDC now (the seller moved 2.00 USDC to it to fuel the 0.05 USDC faucet grants), which is not enough for another 5 USDC flagship run.
 
 **The contract tests:**
 
@@ -265,7 +273,7 @@ cd engine && npm run e2e -- --live  # also runs one real 1.00 USDC job through t
 cd web && npm run e2e               # 40 browser checks in Google Chrome; start the web app first, then run this in another terminal
 ```
 
-The engine test starts its own API server on a spare port (8799). The web test needs Google Chrome (or `CHROME_PATH`) and `web/node_modules`. Last results: 24/24 engine checks with `--live`, 40/40 web checks.
+The engine test starts its own API server on a spare port (8799). The web test needs Google Chrome (or `CHROME_PATH`) and `web/node_modules`. Last results: 17/17 engine checks offline (the `--live` run adds the live job checks), 40/40 web checks.
 
 **Check the recorded evidence against Testnet (no keys needed):**
 
