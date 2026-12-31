@@ -1,7 +1,7 @@
 /// Pairing from the agent side.
 ///
 ///   npm run pair -- request --agent G... [--name Scout] [--role analyst]
-///       [--budget 0.10] [--per-day 0.05] [--per-job 0.05] [--minutes 30]
+///       [--budget 0.04] [--per-day 0.02] [--per-job 0.02] [--minutes 30]
 ///       [--seller G...]
 ///   npm run pair -- status ABCD-EFGH
 ///   npm run pair -- cancel ABCD-EFGH
@@ -24,13 +24,13 @@ async function requestAsk(args: string[]): Promise<void> {
     agent: arg(args, 'agent'),
     name: arg(args, 'name') ?? 'Agent',
     role: arg(args, 'role') ?? 'agent',
-    totalBudget: arg(args, 'budget') ?? '0.10',
-    perDayCap: arg(args, 'per-day') ?? '0.05',
-    perJobCap: arg(args, 'per-job') ?? '0.05',
+    totalBudget: arg(args, 'budget') ?? '0.04',
+    perDayCap: arg(args, 'per-day') ?? '0.02',
+    perJobCap: arg(args, 'per-job') ?? '0.02',
     expiresInSeconds: Number(arg(args, 'minutes') ?? '30') * 60,
     allowedSeller: arg(args, 'seller') ?? null,
   };
-  if (!body.agent) throw new Error('usage: npm run pair -- request --agent G... [--budget 0.10 --per-day 0.05 --per-job 0.05 --minutes 30 --seller G...]');
+  if (!body.agent) throw new Error('usage: npm run pair -- request --agent G... [--budget 0.04 --per-day 0.02 --per-job 0.02 --minutes 30 --seller G...]');
   const response = await fetch(`${API}/api/pair`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

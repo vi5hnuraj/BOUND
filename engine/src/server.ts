@@ -180,9 +180,9 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         // G... accounts (device keys) and C... smart accounts (passkey wallets).
         if (!/^(G|C)[A-Z2-7]{55}$/.test(account)) throw new Error('account must be a G... or C... Stellar address');
         let isContract = account.startsWith('C');
-        const amount = body.amount === undefined ? parseUnits('0.15', cfg.usdcDecimals) : parseUnits(String(body.amount), cfg.usdcDecimals);
+        const amount = body.amount === undefined ? parseUnits('0.05', cfg.usdcDecimals) : parseUnits(String(body.amount), cfg.usdcDecimals);
         if (amount <= 0n) throw new Error('amount must be positive');
-        if (amount > parseUnits('0.50', cfg.usdcDecimals)) throw new Error('the faucet gives at most 0.50 USDC');
+        if (amount > parseUnits('0.25', cfg.usdcDecimals)) throw new Error('the faucet gives at most 0.25 USDC');
         let sent: { hash: string; ledger: number | null };
         try {
           sent = await escrow.transferUsdc(cfg.buyer, account, amount);

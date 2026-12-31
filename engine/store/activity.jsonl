@@ -56,3 +56,16 @@
 {"at":"2026-12-31T11:58:53.431Z","jobId":0,"actor":"owner","action":"owner approved pair SWF9-ZDTB for agent Scout","tx":"0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786"}
 {"at":"2026-12-31T12:07:03.962Z","jobId":0,"actor":"principal","action":"revoked the mandate of agent key GBHSHJ…; 0.00 USDC unspent returned","tx":"bf6c7f806bf919c9f66324122b800d258f68e59891363200ee1ffc80f40f9271"}
 {"at":"2026-12-31T12:09:10.371Z","jobId":1,"actor":"agent","action":"paid 0.01 USDC for a paid API call (x402) on job 1","tx":"39f7cc1a4b9d582801f9462ce623402babec12903177c60feab9ce59a64ad7c4"}
+{"at":"2026-12-31T12:26:38.281Z","jobId":0,"actor":"owner","action":"passkey wallet deployed (relayer paid the fee)","tx":"96da5562327278b6c9aa32b06295326a33ba4a323449b4ecdeb74b7c0d48cc7e"}
+{"at":"2026-12-31T12:26:44.538Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CDXFNW… with 0.05 Testnet USDC","tx":"7bc4bcdd06f26c68a5f45296205db3e18831ef3655e215b64e7216de837877ee"}
+{"at":"2026-12-31T12:26:53.239Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"6f1a5e9f4f878a8db42b1bc85f5f1b7c9f724b2f7eb2b9dfd232fd45a9e2a74c"}
+{"at":"2026-12-31T12:27:04.072Z","jobId":0,"actor":"owner","action":"passkey owner signed revoke (relayer paid the fee)","tx":"91709292789c6399ab135a9aea384d92856895104738ac0aaeea1342a46c7eb1"}
+{"at":"2026-12-31T12:27:09.013Z","jobId":0,"actor":"agent","action":"agent Scout asked for a key with pair code 428N-VMND","tx":null}
+{"at":"2026-12-31T12:27:18.536Z","jobId":0,"actor":"owner","action":"passkey wallet deployed (relayer paid the fee)","tx":"9012beafde1fbf6060cb3d8d8fa3f6b513503c2959a41d7eb5b162437988cac3"}
+{"at":"2026-12-31T12:27:24.642Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CBHBQK… with 0.05 Testnet USDC","tx":"87ca724cf3fe3607683254dd738536fd6d653acab74ed5b1c87d75b673aaee46"}
+{"at":"2026-12-31T12:28:49.528Z","jobId":0,"actor":"owner","action":"faucet: funded owner account GCXUBG… with 0.05 Testnet USDC","tx":"38180267ad83afcb842a1496dc52ad1f8feaa79dcabff0bea36ba492639e3c2e"}
+{"at":"2026-12-31T12:29:10.596Z","jobId":0,"actor":"agent","action":"agent Scout asked for a key with pair code H6RJ-QTKQ","tx":null}
+{"at":"2026-12-31T12:29:24.001Z","jobId":0,"actor":"owner","action":"passkey wallet deployed (relayer paid the fee)","tx":"0dd02eed39a1953cf3a0966b9bea7cf8e1a9eab57fc21efbeac7c16bd7f2210a"}
+{"at":"2026-12-31T12:29:33.987Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CCBUDQ… with 0.05 Testnet USDC","tx":"94fc7c8831d569120a9e10a25c4cd44657cb563c06d49b9565ff7aacd4e13a85"}
+{"at":"2026-12-31T12:29:44.304Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"33afa50b823ce054af2c1f5b59ed23cb0a874ac1a357fd133cfd207917e0b626"}
+{"at":"2026-12-31T12:29:49.282Z","jobId":0,"actor":"owner","action":"owner approved pair H6RJ-QTKQ for agent Scout","tx":"33afa50b823ce054af2c1f5b59ed23cb0a874ac1a357fd133cfd207917e0b626"}

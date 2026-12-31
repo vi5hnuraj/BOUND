@@ -15,5 +15,36 @@
     "approvedAt": "2026-12-31T11:58:53.431Z",
     "tx": "0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786",
     "principal": "CDYRFWGSTBSJ73R54Y7DTAGW65C32QIUJTHA5LXZEVRUHPZDBQQDUHCP"
+  },
+  {
+    "code": "428N-VMND",
+    "agent": "GCCWLTS72NZC4VJDFQMXVPAT7GUZ6L255XNDP7WSIYADZOWUVVZHGYUK",
+    "name": "Scout",
+    "role": "research agent",
+    "totalBudget": "0.04",
+    "perJobCap": "0.02",
+    "perDayCap": "0.02",
+    "expiresInSeconds": 1800,
+    "allowedSeller": null,
+    "status": "pending",
+    "createdAt": "2026-12-31T12:27:09.013Z",
+    "requestExpiresAt": "2026-12-31T12:57:09.013Z"
+  },
+  {
+    "code": "H6RJ-QTKQ",
+    "agent": "GDM6AX75A2S7MWWFFUZDDFFICBFEOMS435KFM77FGB4M7PURBQUEJONJ",
+    "name": "Scout",
+    "role": "research agent",
+    "totalBudget": "0.04",
+    "perJobCap": "0.02",
+    "perDayCap": "0.02",
+    "expiresInSeconds": 1800,
+    "allowedSeller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+    "status": "approved",
+    "createdAt": "2026-12-31T12:29:10.596Z",
+    "requestExpiresAt": "2026-12-31T12:59:10.596Z",
+    "approvedAt": "2026-12-31T12:29:49.282Z",
+    "tx": "33afa50b823ce054af2c1f5b59ed23cb0a874ac1a357fd133cfd207917e0b626",
+    "principal": "CCBUDQ6FM74YQZFVMK7MAH7DWU7OUOMWQSPS5WZNGTADH2YOZ7PUTU2T"
   }
 ]
