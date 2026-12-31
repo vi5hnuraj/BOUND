@@ -1,0 +1,56 @@
+# Hosts the engine on Render: https://render.com/deploy?repo=https://github.com/vi5hnuraj/BOUND
+# Render asks for every `sync: false` value in its own form. Never write a key here.
+# The web app is hosted separately; see "Host the engine" in README.md.
+services:
+  - type: web
+    name: bound-engine
+    runtime: node
+    plan: free
+    rootDir: engine
+    # tsx runs the server and is a dev dependency.
+    buildCommand: npm ci --include=dev
+    startCommand: ENGINE_PUBLIC_URL=$RENDER_EXTERNAL_URL npm run server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STELLAR_NETWORK
+        value: testnet
+      - key: STELLAR_RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: STELLAR_NETWORK_PASSPHRASE
+        value: Test SDF Network ; September 2015
+      - key: ESCROW_CONTRACT_ID
+        value: CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2
+      - key: MANDATE_CONTRACT_ID
+        value: CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T
+      - key: USDC_SAC_ID
+        value: CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+      - key: USDC_DECIMALS
+        value: "7"
+      - key: ENGINE_HOST
+        value: 0.0.0.0
+      - key: ENGINE_PORT
+        value: "10000"
+      - key: ENGINE_ORIGINS
+        value: https://bound-escrow.vercel.app
+      - key: WEB_URL
+        value: https://bound-escrow.vercel.app
+      - key: TRUST_PROXY
+        value: "1"
+      # Turns hosted mode on: without it every route that signs with a key is open.
+      - key: ENGINE_ADMIN_TOKEN
+        generateValue: true
+      # Testnet keys, typed into Render's form.
+      - key: OWNER_SECRET
+        sync: false
+      - key: BUYER_SECRET
+        sync: false
+      - key: SELLER_SECRET
+        sync: false
+      - key: ARBITER_SECRET
+        sync: false
+      - key: TREASURY_SECRET
+        sync: false
+      - key: AGENT_SECRET
+        sync: false

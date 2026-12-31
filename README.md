@@ -238,7 +238,9 @@ Variables (names only, see `engine/.env.example`): `STELLAR_NETWORK`, `STELLAR_R
 
 Routes: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate`, `/api/pair/:code`, `/facilitator/supported`, `/paid/rule-analysis`; `POST /api/jobs`, `/api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `/api/rule/:id`, `/api/mandate`, `/api/mandate/{revoke,close,pay}`, `/api/faucet/friendbot`, `/api/faucet`, `/api/relay`, `/api/pair`, `/api/pair/:code/{complete,cancel}`, `/facilitator/verify`, `/facilitator/settle`. The web console page lists them.
 
-**Host the engine (public demo):**
+**Host it (public demo):** the web app is live at <https://bound-escrow.vercel.app> (Vercel, root directory `web`). For the engine, [deploy it to Render](https://render.com/deploy?repo=https://github.com/vi5hnuraj/BOUND): [`render.yaml`](render.yaml) fills in every public setting and generates the admin token, and Render's form asks for the six Testnet keys. Then set `NEXT_PUBLIC_ENGINE_URL` to the engine URL on the web host and redeploy.
+
+**Host the engine:**
 
 The engine has a local mode and a hosted mode. Local is the default: `ENGINE_HOST=127.0.0.1`, no admin token, every route open. For a hosted engine set `ENGINE_HOST=0.0.0.0` (or the host's address), `ENGINE_PUBLIC_URL=https://<engine host>`, `ENGINE_ORIGINS=https://<web host>`, `ENGINE_ADMIN_TOKEN=<16+ chars>` and `TRUST_PROXY=1` behind a reverse proxy; on the web app set `NEXT_PUBLIC_ENGINE_URL=https://<engine host>`. All settings are in `engine/.env.example`.
 
