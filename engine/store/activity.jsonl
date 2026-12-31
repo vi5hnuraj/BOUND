@@ -78,3 +78,9 @@
 {"at":"2026-12-31T14:14:13.855Z","jobId":0,"actor":"owner","action":"faucet: funded owner account CCXBXP… with 0.05 Testnet USDC","tx":"f8c15a9d5d61904301b2ff92aea2fb1f1c8f32b53034ce88d1a80cb5f7913969"}
 {"at":"2026-12-31T14:14:23.551Z","jobId":0,"actor":"owner","action":"passkey owner signed set_mandate (relayer paid the fee)","tx":"b8533cd59ae1b76a0a7634368631ce7e6a9820ee5cbf35a57de97f104edef63e"}
 {"at":"2026-12-31T14:14:33.939Z","jobId":0,"actor":"owner","action":"passkey owner signed revoke (relayer paid the fee)","tx":"cfb86e367cc4823c9db1e1bf61baa728442ce835ed55a43796209bf8cbc3888f"}
+{"at":"2026-12-31T16:27:24.120Z","jobId":8,"actor":"buyer","action":"job created and funded through the engine API","tx":"e83f3777792e766b65f06db5acf57274f17ba351d9986a42a021f73f32aacfe5"}
+{"at":"2026-12-31T16:27:29.834Z","jobId":8,"actor":"seller","action":"delivered through the engine API","tx":"702ce82513db88cefcdb81253c782bd8837c1e846fbce2a30f74813a77196e5e"}
+{"at":"2026-12-31T16:27:34.916Z","jobId":8,"actor":"buyer","action":"disputed the delivery and offered 35%","tx":"64e77ce1d21a11f12f95873787750fec9ff6271a8253b92122200f76d6f56d38"}
+{"at":"2026-12-31T16:27:38.161Z","jobId":8,"actor":"seller","action":"answered the dispute and asked 75%","tx":"e91c90e912a8cd0c280fb0627927139be9f752cf2b2423a26ee13047f62f245b"}
+{"at":"2026-12-31T16:27:51.731Z","jobId":8,"actor":"arbiter","action":"ruled 70% to the seller by rule","tx":"4c37d315a0045e8e45315b170f2b0929a131ad896632a6a6ac6fb255eb156477"}
+{"at":"2026-12-31T16:28:03.972Z","jobId":8,"actor":"seller","action":"withdrew 0.55 USDC","tx":"78d3fd3474fb0f21578b3813afeeae94ad9f0e59553f4fac88b120d0674ebaf1"}

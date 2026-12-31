@@ -1,0 +1,11 @@
+invoice,date,vendor,total
+INV-2101,2026-12-02,Northwind Supply,128.40
+INV-2102,2026-12-03,Acme Ltd,64.00
+INV-2103,2026-12-04,Northwind Supply,210.75
+INV-2104,2026-12-05,Acme Ltd,88.10
+INV-2105,2026-12-06,Northwind Supply,45.00
+INV-2106,2026-12-07,Acme Ltd,302.90
+INV-2107,2026-12-08,Northwind Supply,19.99
+INV-2108,2026-12-09,Acme Ltd,156.30
+INV-2109,2026-12-10,Northwind Supply,77.25
+INV-2110,2026-12-11,Acme Ltd,91.60

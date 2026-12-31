@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T10:03:35.570Z",
+  "generatedAt": "2026-12-31T16:28:08.594Z",
   "network": "testnet",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "rpcUrl": "https://soroban-testnet.stellar.org",
@@ -61,13 +61,11 @@
     }
   },
   "balances": {
-    "buyer": "13150000",
-    "seller": "76475000",
-    "escrow": "10375000",
+    "buyer": "348150000",
+    "seller": "62465000",
+    "escrow": "15385000",
     "arbiter": "0",
-    "treasury": "0",
-    "agent": "0",
-    "mandate": "0"
+    "treasury": "0"
   },
   "jobs": [
     {
@@ -1072,6 +1070,278 @@
           "paidTo": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
         }
       }
+    },
+    {
+      "jobId": 8,
+      "flow": "dispute",
+      "state": "Settled",
+      "title": "Invoice line-item extraction, batch 21",
+      "amount": "1.00",
+      "amountUnits": "10000000",
+      "termsHash": "029d0d1010a2f22a725ce3b09c78920e85b41f767e8d4eaf051f547aaa6301c3",
+      "deliverable": {
+        "text": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+        "hash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+      },
+      "disputeHash": "f80804c1a09449ecc97f7aee76afb82ff51ccc919cbc9ca05649dd03635445e2",
+      "responseHash": "7f0be68b794dfe352c04f36abdfbe842ae782761b896ab519ffb3f7960a4e841",
+      "steps": [
+        {
+          "step": "create",
+          "actor": "buyer",
+          "label": "create",
+          "tx": "4513c201351d47947e1eafe5b951ef6f60605c04925296b8ae35b30204d047f4",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4513c201351d47947e1eafe5b951ef6f60605c04925296b8ae35b30204d047f4",
+          "ledger": null,
+          "at": "2026-12-31T16:27:15.222Z"
+        },
+        {
+          "step": "fund",
+          "actor": "buyer",
+          "label": "fund",
+          "tx": "e83f3777792e766b65f06db5acf57274f17ba351d9986a42a021f73f32aacfe5",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/e83f3777792e766b65f06db5acf57274f17ba351d9986a42a021f73f32aacfe5",
+          "ledger": null,
+          "at": "2026-12-31T16:27:15.222Z"
+        },
+        {
+          "step": "deliver",
+          "actor": "seller",
+          "label": "deliver",
+          "tx": "702ce82513db88cefcdb81253c782bd8837c1e846fbce2a30f74813a77196e5e",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/702ce82513db88cefcdb81253c782bd8837c1e846fbce2a30f74813a77196e5e",
+          "ledger": null,
+          "at": "2026-12-31T16:27:15.222Z"
+        },
+        {
+          "step": "dispute",
+          "actor": "buyer",
+          "label": "dispute",
+          "tx": "64e77ce1d21a11f12f95873787750fec9ff6271a8253b92122200f76d6f56d38",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/64e77ce1d21a11f12f95873787750fec9ff6271a8253b92122200f76d6f56d38",
+          "ledger": null,
+          "at": "2026-12-31T16:27:15.222Z"
+        },
+        {
+          "step": "respond",
+          "actor": "seller",
+          "label": "respond",
+          "tx": "e91c90e912a8cd0c280fb0627927139be9f752cf2b2423a26ee13047f62f245b",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/e91c90e912a8cd0c280fb0627927139be9f752cf2b2423a26ee13047f62f245b",
+          "ledger": null,
+          "at": "2026-12-31T16:27:15.222Z"
+        },
+        {
+          "step": "resolve",
+          "actor": "arbiter",
+          "label": "resolve",
+          "tx": "4c37d315a0045e8e45315b170f2b0929a131ad896632a6a6ac6fb255eb156477",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4c37d315a0045e8e45315b170f2b0929a131ad896632a6a6ac6fb255eb156477",
+          "ledger": 6542161,
+          "at": "2026-12-31T16:27:15.222Z"
+        },
+        {
+          "step": "withdraw",
+          "actor": "seller",
+          "label": "withdraw",
+          "tx": "78d3fd3474fb0f21578b3813afeeae94ad9f0e59553f4fac88b120d0674ebaf1",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/78d3fd3474fb0f21578b3813afeeae94ad9f0e59553f4fac88b120d0674ebaf1",
+          "ledger": null,
+          "at": "2026-12-31T16:27:15.222Z"
+        }
+      ],
+      "arbitration": {
+        "engine": "rules",
+        "model": "rules-bounded/1",
+        "verdict": {
+          "jobId": 8,
+          "sellerAwardBps": 7000,
+          "evidenceHash": "f80804c1a09449ecc97f7aee76afb82ff51ccc919cbc9ca05649dd03635445e2",
+          "rationaleHash": "23a7744e3d6fafeac606ba37720a07399d5884e5d2d9241f14553364dc824233",
+          "issuedAt": 1798734457,
+          "validUntil": 1798820860
+        },
+        "ruling": {
+          "jobId": 8,
+          "sellerAwardBps": 7000,
+          "evidenceHash": "f80804c1a09449ecc97f7aee76afb82ff51ccc919cbc9ca05649dd03635445e2",
+          "rationaleHash": "23a7744e3d6fafeac606ba37720a07399d5884e5d2d9241f14553364dc824233",
+          "issuedAt": 1798734457,
+          "validUntil": 1798820860,
+          "rationale": "Settled by rule: checked criteria were decided by their agreed checks, unchecked weight split at the midpoint, and the result was held inside the range both parties offered. c1 \"The CSV lists ten invoice rows\" (count, weight 40): met; 11 lines, within the agreed 11+. c2 \"The vendor names use the agreed spelling\" (contains, weight 30): earned 0.50; 1 of 2 required strings present; missing \"Acme Office\". c3 \"The totals add up to the invoice amounts\" (weight 30): open; no check was agreed for it, so it splits at the midpoint. Integrity: the buyer's copy hashes to the delivery committed on chain, and the terms hash matches the job. Verified credit 55.00 of 100 weight, 30 open; band 5500-7500 bps; ruling 7000 bps of the disputed amount, i.e. 70.0% to the seller of \"Invoice line-item extraction, batch 21\" (job 8).",
+          "model": "rules-bounded/1",
+          "band": {
+            "lowBps": 5500,
+            "highBps": 8500,
+            "center": 7000
+          },
+          "boundedBand": {
+            "lowBps": 5500,
+            "highBps": 7500,
+            "center": 7000
+          },
+          "offers": {
+            "lowBps": 3500,
+            "highBps": 7500
+          },
+          "clamped": false,
+          "flags": []
+        },
+        "digest": "162266ffb3cfbbb3e6bcf169d22088a3a9d6705bec13164d703780804ff55a25",
+        "onChainDigest": "162266ffb3cfbbb3e6bcf169d22088a3a9d6705bec13164d703780804ff55a25",
+        "certified": true,
+        "offers": {
+          "lowBps": 3500,
+          "highBps": 7500
+        },
+        "band": {
+          "lowBps": 5500,
+          "highBps": 8500,
+          "center": 7000
+        },
+        "boundedBand": {
+          "lowBps": 5500,
+          "highBps": 7500,
+          "center": 7000
+        },
+        "clamped": false,
+        "flags": [],
+        "notes": [
+          "the parties' offers [3500, 7500] narrowed the rule band [5500, 8500] to [5500, 7500]",
+          "30 of 100 weight had no check; it splits at the midpoint of the band",
+          "money moved as predicted: seller 0.55 USDC, buyer 0.00 USDC, fee 0.50 USDC"
+        ],
+        "signals": {
+          "criteria": [
+            {
+              "id": "c1",
+              "text": "The CSV lists ten invoice rows",
+              "weight": 40,
+              "kind": "check",
+              "check": "count",
+              "credit": 1,
+              "passed": true,
+              "evidence": "11 lines, within the agreed 11+"
+            },
+            {
+              "id": "c2",
+              "text": "The vendor names use the agreed spelling",
+              "weight": 30,
+              "kind": "check",
+              "check": "contains",
+              "credit": 0.5,
+              "passed": false,
+              "evidence": "1 of 2 required strings present; missing \"Acme Office\""
+            },
+            {
+              "id": "c3",
+              "text": "The totals add up to the invoice amounts",
+              "weight": 30,
+              "kind": "unchecked",
+              "evidence": "no check was agreed for it, so it splits at the midpoint"
+            }
+          ],
+          "totalWeight": 100,
+          "checkedWeight": 70,
+          "earnedWeight": 55,
+          "openWeight": 30,
+          "artifactsDeclared": 0,
+          "artifactsVerifiable": 0,
+          "evidenceStrength": 1,
+          "integrity": {
+            "termsHashMatches": true,
+            "deliverableHashMatches": true
+          },
+          "scoredCopy": "buyer",
+          "sellerResponded": true
+        },
+        "money": {
+          "amount": "10000000",
+          "bond": "500000",
+          "bondToSeller": "0",
+          "arbitrationFee": "5000000",
+          "arbitrationFeeBps": 500,
+          "sellerAmount": "5500000",
+          "buyerAmount": "0"
+        },
+        "tx": {
+          "hash": "4c37d315a0045e8e45315b170f2b0929a131ad896632a6a6ac6fb255eb156477",
+          "ledger": 6542161
+        },
+        "explorer": "https://stellar.expert/explorer/testnet/tx/4c37d315a0045e8e45315b170f2b0929a131ad896632a6a6ac6fb255eb156477"
+      },
+      "withdrawals": {
+        "seller": "5500000",
+        "sellerTx": "78d3fd3474fb0f21578b3813afeeae94ad9f0e59553f4fac88b120d0674ebaf1"
+      },
+      "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+      "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "createdAt": "2026-12-31T16:27:15.222Z",
+      "terms": {
+        "acceptanceCriteria": [
+          {
+            "check": {
+              "min": 11,
+              "type": "count",
+              "unit": "lines"
+            },
+            "id": "c1",
+            "text": "The CSV lists ten invoice rows",
+            "weight": 40
+          },
+          {
+            "check": {
+              "all": [
+                "Northwind Supply",
+                "Acme Office"
+              ],
+              "type": "contains"
+            },
+            "id": "c2",
+            "text": "The vendor names use the agreed spelling",
+            "weight": 30
+          },
+          {
+            "id": "c3",
+            "text": "The totals add up to the invoice amounts",
+            "weight": 30
+          }
+        ],
+        "amount": "1.00",
+        "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+        "currency": "USDC",
+        "deliverableSpec": "A CSV with one row per invoice: invoice, date, vendor, total. Ten invoices plus the header row.",
+        "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+        "title": "Invoice line-item extraction, batch 21"
+      },
+      "claim": "The vendor names do not match the agreed spelling: one required vendor is missing, so I offer 35% of the batch.",
+      "statement": "All ten invoices and their totals are present. One vendor trades under a shorter name than the agreed spelling; I ask 75% for the batch.",
+      "bundle": {
+        "artifacts": [],
+        "claim": "The vendor names do not match the agreed spelling: one required vendor is missing, so I offer 35% of the batch.",
+        "deliverable": {
+          "content": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+          "contentHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+        },
+        "deliverableHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146",
+        "jobId": 8,
+        "submittedAt": "2026-12-31T16:27:30.486Z",
+        "termsHash": "029d0d1010a2f22a725ce3b09c78920e85b41f767e8d4eaf051f547aaa6301c3",
+        "version": 1
+      },
+      "response": {
+        "artifacts": [],
+        "deliverable": {
+          "content": "invoice,date,vendor,total\nINV-2101,2026-12-02,Northwind Supply,128.40\nINV-2102,2026-12-03,Acme Ltd,64.00\nINV-2103,2026-12-04,Northwind Supply,210.75\nINV-2104,2026-12-05,Acme Ltd,88.10\nINV-2105,2026-12-06,Northwind Supply,45.00\nINV-2106,2026-12-07,Acme Ltd,302.90\nINV-2107,2026-12-08,Northwind Supply,19.99\nINV-2108,2026-12-09,Acme Ltd,156.30\nINV-2109,2026-12-10,Northwind Supply,77.25\nINV-2110,2026-12-11,Acme Ltd,91.60",
+          "contentHash": "245613e90ecd59e94cf179337110e9eb217749fb9d972d513514d265572ff146"
+        },
+        "disputeHash": "f80804c1a09449ecc97f7aee76afb82ff51ccc919cbc9ca05649dd03635445e2",
+        "jobId": 8,
+        "statement": "All ten invoices and their totals are present. One vendor trades under a shorter name than the agreed spelling; I ask 75% for the batch.",
+        "submittedAt": "2026-12-31T16:27:35.569Z",
+        "version": 1
+      }
     }
   ],
   "activity": [
@@ -1235,6 +1505,447 @@
       "actor": "seller",
       "action": "withdrew 0.55 USDC",
       "tx": "674f316310aa181888d865aa1b7ef9d0a594e4e3a109b7d1db06330085d4c6fa"
+    },
+    {
+      "at": "2026-12-30T11:37:42.826Z",
+      "jobId": 5,
+      "actor": "agent",
+      "action": "created and funded the job through the agent mandate",
+      "tx": "aa7272c17f49f40fb2a6c22b7dc62f49d813f5f759add926558b0bdc8ec9a961"
+    },
+    {
+      "at": "2026-12-30T11:37:49.864Z",
+      "jobId": 5,
+      "actor": "seller",
+      "action": "delivered release notes",
+      "tx": "7d108ec3329e53d6c8e89d43fcce5ccfd2ab1f91cab5dba3b949f6675fa76267"
+    },
+    {
+      "at": "2026-12-30T11:37:54.250Z",
+      "jobId": 5,
+      "actor": "agent",
+      "action": "accepted the delivery as the mandate contract",
+      "tx": "aa254f1884d9142cb1573690df80c41903fabcda509857dd80696652dc06ce6d"
+    },
+    {
+      "at": "2026-12-30T11:38:08.265Z",
+      "jobId": 5,
+      "actor": "seller",
+      "action": "withdrew 0.24 USDC",
+      "tx": "16e2b7f174cab235958489670e1eec2aff42a0e419655f2e1aa2d1c133fbe5c3"
+    },
+    {
+      "at": "2026-12-31T10:02:14.487Z",
+      "jobId": 0,
+      "actor": "agent",
+      "action": "paid 0.01 USDC through the mandate for a paid API call (x402-style)",
+      "tx": "99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a"
+    },
+    {
+      "at": "2026-12-31T10:02:14.789Z",
+      "jobId": 1,
+      "actor": "agent",
+      "action": "paid 0.01 USDC for a paid API call (x402-style) on job 1",
+      "tx": "99eab634deefdcc4b365f2acc6927de840fc0109d95587936519bef9afbcb14a"
+    },
+    {
+      "at": "2026-12-31T10:02:19.749Z",
+      "jobId": 6,
+      "actor": "agent",
+      "action": "created and funded the job through the agent mandate",
+      "tx": "6964037fb80191d45fd4f462a411d677a9cd802a9ba8093b32e150123c05f97d"
+    },
+    {
+      "at": "2026-12-31T10:02:23.620Z",
+      "jobId": 6,
+      "actor": "seller",
+      "action": "delivered release notes",
+      "tx": "875b4c5612447206753c3aea48a0913934e8d3a1a9692038e6c96e190cd08c6e"
+    },
+    {
+      "at": "2026-12-31T10:02:30.534Z",
+      "jobId": 6,
+      "actor": "agent",
+      "action": "accepted the delivery as the mandate contract",
+      "tx": "b275fe2093d1147c890a885f8289b3833aacac3e44f358971c27a7d0665d7c45"
+    },
+    {
+      "at": "2026-12-31T10:02:44.512Z",
+      "jobId": 6,
+      "actor": "seller",
+      "action": "withdrew 0.24 USDC",
+      "tx": "301624630857e82a056a3d73f6e351e760aa88a2ad759189b6397bfdc1d44c05"
+    },
+    {
+      "at": "2026-12-31T10:03:28.728Z",
+      "jobId": 6,
+      "actor": "principal",
+      "action": "closed the expired mandate; 0.24 USDC unspent returned",
+      "tx": "94b7f3a5a52941c71f6c0f4522b67a8cb11e684f090d7bf931e354fdb3888ab4"
+    },
+    {
+      "at": "2026-12-31T10:21:43.224Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "gave agent key GDSKY3… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job",
+      "tx": "e97d24c1461ba5135ac034c83f8e377c6cdf88ddd6f67389646236f243c31ed3"
+    },
+    {
+      "at": "2026-12-31T10:22:14.902Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "gave agent key GDY62B… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job",
+      "tx": "1cff32172fcdf4aedc1361d104887f03df53c446040cbaaf30d4284241e9a1b6"
+    },
+    {
+      "at": "2026-12-31T10:23:53.230Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "gave agent key GDQNZK… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job",
+      "tx": "4a1c0ba701456f2d4df8cb5ad7342ae17b724211cea9ee0691ddcb54b94ab7d5"
+    },
+    {
+      "at": "2026-12-31T10:25:09.610Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "revoked the mandate of agent key GDSKY3…; 0.10 USDC unspent returned",
+      "tx": "783643d4487667db6ce42ccb09ceab242466a956b7401943a24041731f8e962e"
+    },
+    {
+      "at": "2026-12-31T10:25:20.535Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "revoked the mandate of agent key GDY62B…; 0.10 USDC unspent returned",
+      "tx": "98293090dd18b73da81bba4d051c5721e92c97c6a036c1cd87d2f2a7acddba62"
+    },
+    {
+      "at": "2026-12-31T10:25:28.746Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "revoked the mandate of agent key GDQNZK…; 0.10 USDC unspent returned",
+      "tx": "718a5aa54cda2b70c56f93379a0dbbdb38879b7164b13249ee37aae2843e0b11"
+    },
+    {
+      "at": "2026-12-31T10:26:09.267Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "gave agent key GDCS77… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job",
+      "tx": "b2ca7027e56d2e312c3153d43516d43bd5934c80ede7ba3ac8bb194be24d84da"
+    },
+    {
+      "at": "2026-12-31T10:26:18.055Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "revoked the mandate of agent key GDCS77…; 0.10 USDC unspent returned",
+      "tx": "eff4137642477cba1b560a3e957457be277d53c0b0f862464c60699d37a426ba"
+    },
+    {
+      "at": "2026-12-31T10:27:58.370Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "gave agent key GBTWCM… a mandate: 0.10 USDC budget, 0.05 USDC per day, 0.05 USDC per job",
+      "tx": "77564601a25d553a62277d1b6764d70b1199ab98b5d2c78a6b68d12ffe0229bb"
+    },
+    {
+      "at": "2026-12-31T10:28:09.659Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "revoked the mandate of agent key GBTWCM…; 0.10 USDC unspent returned",
+      "tx": "ac1061ab7a7c56914fd6abc1b41a34f5d7e43d59dd09543e924e404225b760cb"
+    },
+    {
+      "at": "2026-12-31T10:53:33.741Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account GCOKV6… with 0.15 Testnet USDC",
+      "tx": "b810979c0212ebb9fa8232d102d7ce6ef0239dafde784b728795b538c8fa3cf9"
+    },
+    {
+      "at": "2026-12-31T11:08:09.577Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account GA3R7U… with 0.15 Testnet USDC",
+      "tx": "61bc53c9e5cd2df75f7275b60064ca6a22afa04de8f3deb060da26b8ecbc9dc0"
+    },
+    {
+      "at": "2026-12-31T11:43:09.138Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey wallet deployed (relayer paid the fee)",
+      "tx": "cffe64ea3ec36fd30184a3808476ddaea8f6a461862f2a94c95287c9d0233fdc"
+    },
+    {
+      "at": "2026-12-31T11:44:53.081Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey wallet deployed (relayer paid the fee)",
+      "tx": "a70d82236adde3b4f4453e8f4eb5f1d26945db7a02e039bb35708dcc9382966b"
+    },
+    {
+      "at": "2026-12-31T11:44:59.070Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account CDQSFK… with 0.15 Testnet USDC",
+      "tx": "89a7e1b14ebff5e42789ffee92c6b9d75f56dfac2c4984407ef6029f6d550822"
+    },
+    {
+      "at": "2026-12-31T11:45:09.038Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed set_mandate (relayer paid the fee)",
+      "tx": "c53cf88d56d21a309b5c0425d03a551c6d0cb83a0493b89a3b9cd9720e877ff3"
+    },
+    {
+      "at": "2026-12-31T11:45:23.628Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed revoke (relayer paid the fee)",
+      "tx": "c3b0d09c955dfc1c4916f2a349d32f98f80b086fd4d6ee85f9140c5c5651b42a"
+    },
+    {
+      "at": "2026-12-31T11:58:14.022Z",
+      "jobId": 0,
+      "actor": "agent",
+      "action": "agent Scout asked for a key with pair code SWF9-ZDTB",
+      "tx": null
+    },
+    {
+      "at": "2026-12-31T11:58:29.323Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey wallet deployed (relayer paid the fee)",
+      "tx": "9f82fc879061b6c0d3e0019d9240159d9ac70bd075f764747ea9ed59cbc0c7e1"
+    },
+    {
+      "at": "2026-12-31T11:58:39.279Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account CDYRFW… with 0.15 Testnet USDC",
+      "tx": "2190de699287c4dd809a60d0d397cb528bef3a4e8f1b2412bc7da96e0ad917d1"
+    },
+    {
+      "at": "2026-12-31T11:58:48.339Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed set_mandate (relayer paid the fee)",
+      "tx": "0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786"
+    },
+    {
+      "at": "2026-12-31T11:58:53.431Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "owner approved pair SWF9-ZDTB for agent Scout",
+      "tx": "0cabe1062daf221a2dccc1e4b232225987b5a76224b4080466ae656db6ff6786"
+    },
+    {
+      "at": "2026-12-31T12:07:03.962Z",
+      "jobId": 0,
+      "actor": "principal",
+      "action": "revoked the mandate of agent key GBHSHJ…; 0.00 USDC unspent returned",
+      "tx": "bf6c7f806bf919c9f66324122b800d258f68e59891363200ee1ffc80f40f9271"
+    },
+    {
+      "at": "2026-12-31T12:09:10.371Z",
+      "jobId": 1,
+      "actor": "agent",
+      "action": "paid 0.01 USDC for a paid API call (x402) on job 1",
+      "tx": "39f7cc1a4b9d582801f9462ce623402babec12903177c60feab9ce59a64ad7c4"
+    },
+    {
+      "at": "2026-12-31T12:26:38.281Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey wallet deployed (relayer paid the fee)",
+      "tx": "96da5562327278b6c9aa32b06295326a33ba4a323449b4ecdeb74b7c0d48cc7e"
+    },
+    {
+      "at": "2026-12-31T12:26:44.538Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account CDXFNW… with 0.05 Testnet USDC",
+      "tx": "7bc4bcdd06f26c68a5f45296205db3e18831ef3655e215b64e7216de837877ee"
+    },
+    {
+      "at": "2026-12-31T12:26:53.239Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed set_mandate (relayer paid the fee)",
+      "tx": "6f1a5e9f4f878a8db42b1bc85f5f1b7c9f724b2f7eb2b9dfd232fd45a9e2a74c"
+    },
+    {
+      "at": "2026-12-31T12:27:04.072Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed revoke (relayer paid the fee)",
+      "tx": "91709292789c6399ab135a9aea384d92856895104738ac0aaeea1342a46c7eb1"
+    },
+    {
+      "at": "2026-12-31T12:27:09.013Z",
+      "jobId": 0,
+      "actor": "agent",
+      "action": "agent Scout asked for a key with pair code 428N-VMND",
+      "tx": null
+    },
+    {
+      "at": "2026-12-31T12:27:18.536Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey wallet deployed (relayer paid the fee)",
+      "tx": "9012beafde1fbf6060cb3d8d8fa3f6b513503c2959a41d7eb5b162437988cac3"
+    },
+    {
+      "at": "2026-12-31T12:27:24.642Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account CBHBQK… with 0.05 Testnet USDC",
+      "tx": "87ca724cf3fe3607683254dd738536fd6d653acab74ed5b1c87d75b673aaee46"
+    },
+    {
+      "at": "2026-12-31T12:28:49.528Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account GCXUBG… with 0.05 Testnet USDC",
+      "tx": "38180267ad83afcb842a1496dc52ad1f8feaa79dcabff0bea36ba492639e3c2e"
+    },
+    {
+      "at": "2026-12-31T12:29:10.596Z",
+      "jobId": 0,
+      "actor": "agent",
+      "action": "agent Scout asked for a key with pair code H6RJ-QTKQ",
+      "tx": null
+    },
+    {
+      "at": "2026-12-31T12:29:24.001Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey wallet deployed (relayer paid the fee)",
+      "tx": "0dd02eed39a1953cf3a0966b9bea7cf8e1a9eab57fc21efbeac7c16bd7f2210a"
+    },
+    {
+      "at": "2026-12-31T12:29:33.987Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account CCBUDQ… with 0.05 Testnet USDC",
+      "tx": "94fc7c8831d569120a9e10a25c4cd44657cb563c06d49b9565ff7aacd4e13a85"
+    },
+    {
+      "at": "2026-12-31T12:29:44.304Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed set_mandate (relayer paid the fee)",
+      "tx": "33afa50b823ce054af2c1f5b59ed23cb0a874ac1a357fd133cfd207917e0b626"
+    },
+    {
+      "at": "2026-12-31T12:29:49.282Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "owner approved pair H6RJ-QTKQ for agent Scout",
+      "tx": "33afa50b823ce054af2c1f5b59ed23cb0a874ac1a357fd133cfd207917e0b626"
+    },
+    {
+      "at": "2026-12-31T14:12:19.560Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account CDQSFK… with 0.05 Testnet USDC",
+      "tx": "1e14d21c93230f822d2cff0851698a2cddc49e2ac5f1fb937f2d7d507fdf15d5"
+    },
+    {
+      "at": "2026-12-31T14:12:28.365Z",
+      "jobId": 7,
+      "actor": "buyer",
+      "action": "job created and funded through the engine API",
+      "tx": "b4fc787e0fa9cf541aa53f7e8e717581d08f2080fc99e0dfb9dd65c830215182"
+    },
+    {
+      "at": "2026-12-31T14:12:34.056Z",
+      "jobId": 7,
+      "actor": "seller",
+      "action": "delivered through the engine API",
+      "tx": "d1d8a832a8d18028fb18ddf2035d86f845d7c78757f97ddaeb1557ad8c26cb7f"
+    },
+    {
+      "at": "2026-12-31T14:12:39.075Z",
+      "jobId": 7,
+      "actor": "buyer",
+      "action": "accepted the delivery",
+      "tx": "db264c29ffa66b41079c4d2c7a15da1b009182b8621f783d922579827ecfbe2c"
+    },
+    {
+      "at": "2026-12-31T14:12:44.751Z",
+      "jobId": 7,
+      "actor": "seller",
+      "action": "withdrew 0.03 USDC",
+      "tx": "6f8c5a644bcba3249805e1844df6c581ce63887704b187c1b7cf7d5a1edb6cab"
+    },
+    {
+      "at": "2026-12-31T14:14:03.469Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey wallet deployed (relayer paid the fee)",
+      "tx": "839d0a551508a9674259e14d3e24a6fd8567506750e0365269bac2637d58ddbd"
+    },
+    {
+      "at": "2026-12-31T14:14:13.855Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account CCXBXP… with 0.05 Testnet USDC",
+      "tx": "f8c15a9d5d61904301b2ff92aea2fb1f1c8f32b53034ce88d1a80cb5f7913969"
+    },
+    {
+      "at": "2026-12-31T14:14:23.551Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed set_mandate (relayer paid the fee)",
+      "tx": "b8533cd59ae1b76a0a7634368631ce7e6a9820ee5cbf35a57de97f104edef63e"
+    },
+    {
+      "at": "2026-12-31T14:14:33.939Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "passkey owner signed revoke (relayer paid the fee)",
+      "tx": "cfb86e367cc4823c9db1e1bf61baa728442ce835ed55a43796209bf8cbc3888f"
+    },
+    {
+      "at": "2026-12-31T16:27:24.120Z",
+      "jobId": 8,
+      "actor": "buyer",
+      "action": "job created and funded through the engine API",
+      "tx": "e83f3777792e766b65f06db5acf57274f17ba351d9986a42a021f73f32aacfe5"
+    },
+    {
+      "at": "2026-12-31T16:27:29.834Z",
+      "jobId": 8,
+      "actor": "seller",
+      "action": "delivered through the engine API",
+      "tx": "702ce82513db88cefcdb81253c782bd8837c1e846fbce2a30f74813a77196e5e"
+    },
+    {
+      "at": "2026-12-31T16:27:34.916Z",
+      "jobId": 8,
+      "actor": "buyer",
+      "action": "disputed the delivery and offered 35%",
+      "tx": "64e77ce1d21a11f12f95873787750fec9ff6271a8253b92122200f76d6f56d38"
+    },
+    {
+      "at": "2026-12-31T16:27:38.161Z",
+      "jobId": 8,
+      "actor": "seller",
+      "action": "answered the dispute and asked 75%",
+      "tx": "e91c90e912a8cd0c280fb0627927139be9f752cf2b2423a26ee13047f62f245b"
+    },
+    {
+      "at": "2026-12-31T16:27:51.731Z",
+      "jobId": 8,
+      "actor": "arbiter",
+      "action": "ruled 70% to the seller by rule",
+      "tx": "4c37d315a0045e8e45315b170f2b0929a131ad896632a6a6ac6fb255eb156477"
+    },
+    {
+      "at": "2026-12-31T16:28:03.972Z",
+      "jobId": 8,
+      "actor": "seller",
+      "action": "withdrew 0.55 USDC",
+      "tx": "78d3fd3474fb0f21578b3813afeeae94ad9f0e59553f4fac88b120d0674ebaf1"
     }
   ],
   "mandate": {
