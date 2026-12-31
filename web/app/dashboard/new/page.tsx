@@ -47,7 +47,13 @@ export default function NewJobPage() {
         {config.newJobsPaused ? (
           <Notice tone="fail">The contract owner has paused new jobs. Creation will be refused until the owner unpauses.</Notice>
         ) : null}
-        <NewJobBuilder engineUrl={engineUrl} buyer={roles.buyer.address} seller={roles.seller.address} platformFeeBps={config.platformFeeBps} />
+        <NewJobBuilder
+          engineUrl={engineUrl}
+          buyer={roles.buyer.address}
+          seller={roles.seller.address}
+          platformFeeBps={config.platformFeeBps}
+          maxJobAmount={config.maxJobAmount}
+        />
         <p className="text-[14px] leading-relaxed text-fg-3">
           Need the other roles&apos; actions (deliver, dispute, respond, rule, withdraw)? Use the engine API listed on the{' '}
           <Link href="/console" className="link">

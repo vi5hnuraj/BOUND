@@ -165,6 +165,14 @@ await check('/dashboard/new: terms hash preview updates when the terms change', 
   }, first, { timeout: 5000 });
   const second = await hash.innerText();
   assert.notEqual(first, second);
+  // Values the terms cannot hold are refused before anything is sent.
+  const create = page.getByRole('button', { name: 'Create and fund job' });
+  assert.ok(await create.isEnabled(), 'a complete form cannot be sent');
+  for (const [label, bad, good] of [['Amount (USDC)', '0.001', '1.00'], ['Weight', '-5', '1']]) {
+    await page.getByLabel(label).first().fill(bad);
+    assert.ok(await create.isDisabled(), `${label} ${bad} can be sent`);
+    await page.getByLabel(label).first().fill(good);
+  }
 });
 
 await check('/dashboard/new: adding a contains check adds the strings box and changes the hash again', async () => {

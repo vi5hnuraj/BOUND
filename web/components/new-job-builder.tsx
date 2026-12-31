@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { engineError } from '@/lib/engine';
-import { txUrl } from '@/lib/format';
+import { amount as usdcAmount, txUrl } from '@/lib/format';
 
 import { Icon } from './icons';
 import { ArrowUpRight, Chip, Hash, KeyValue, PanelHead, Rows } from './ui';
@@ -69,12 +69,36 @@ function splitList(value: string): string[] {
     .filter((item) => item.length > 0);
 }
 
+const DECIMAL = /^\d+(\.\d+)?$/;
+
+/// The first thing that stops this form from becoming a job, or null. The terms
+/// record two decimals, so an amount with more would not match what is locked.
+function findProblem(form: { title: string; spec: string; amount: string; deliveryWindow: string; reviewWindow: string; rows: Row[]; maxJobAmount: string }): string | null {
+  if (form.title.trim() === '') return 'Add a title.';
+  if (form.spec.trim() === '') return 'Describe what the seller must deliver.';
+  const amount = form.amount.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) return 'Enter a positive amount with at most 2 decimals, like 1.00.';
+  if (Number(amount) > Number(usdcAmount(form.maxJobAmount))) return `The contract refuses jobs over ${usdcAmount(form.maxJobAmount)} USDC.`;
+  if (Number(form.deliveryWindow) < 60) return 'The delivery window must be at least 60 seconds.';
+  if (Number(form.reviewWindow) < 30 || Number(form.reviewWindow) > 2_592_000) return 'The review window must be between 30 seconds and 30 days (2592000).';
+  for (const [index, row] of form.rows.entries()) {
+    const name = `c${index + 1}`;
+    if (row.text.trim() === '') return `Write what criterion ${name} says.`;
+    if (!DECIMAL.test(row.weight.trim()) || Number(row.weight) <= 0) return `Give criterion ${name} a weight above 0.`;
+    if (row.kind === 'contains' && splitList(row.values).length === 0) return `Add the strings criterion ${name} must contain.`;
+    if (row.kind === 'jsonKeys' && splitList(row.values).length === 0) return `Add the keys criterion ${name} must have.`;
+    if (row.kind === 'count' && row.min === '' && row.max === '') return `Set a minimum or a maximum for criterion ${name}.`;
+    if (row.kind === 'count' && row.min !== '' && row.max !== '' && Number(row.min) > Number(row.max)) return `The minimum of criterion ${name} is above its maximum.`;
+  }
+  return null;
+}
+
 function buildCriteria(rows: Row[]): BuiltCriterion[] {
   return rows.map((row, index) => {
     const criterion: BuiltCriterion = {
       id: `c${index + 1}`,
       text: row.text.trim(),
-      weight: Number(row.weight) || 1,
+      weight: DECIMAL.test(row.weight.trim()) ? Number(row.weight) : 1,
     };
     if (row.kind === 'contains') {
       const all = splitList(row.values);
@@ -82,7 +106,7 @@ function buildCriteria(rows: Row[]): BuiltCriterion[] {
     } else if (row.kind === 'jsonKeys') {
       const keys = splitList(row.values);
       if (keys.length > 0) criterion.check = { type: 'jsonKeys', keys };
-    } else if (row.kind === 'count') {
+    } else if (row.kind === 'count' && (row.min !== '' || row.max !== '')) {
       const check: { type: 'count'; unit: 'words' | 'lines' | 'items'; min?: number; max?: number } = {
         type: 'count',
         unit: row.unit,
@@ -128,11 +152,13 @@ export function NewJobBuilder({
   buyer,
   seller,
   platformFeeBps,
+  maxJobAmount,
 }: {
   engineUrl: string;
   buyer: string;
   seller: string;
   platformFeeBps: number;
+  maxJobAmount: string;
 }) {
   const [title, setTitle] = useState('');
   const [spec, setSpec] = useState('');
@@ -175,7 +201,7 @@ export function NewJobBuilder({
   }, [terms]);
 
   const existingUnchecked = criteria.filter((criterion) => criterion.check === undefined).length;
-  const ready = title.trim() !== '' && spec.trim() !== '' && Number(amount) > 0 && criteria.every((c) => c.text !== '');
+  const problem = findProblem({ title, spec, amount, deliveryWindow, reviewWindow, rows, maxJobAmount });
 
   function updateRow(index: number, patch: Partial<Row>) {
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -192,10 +218,10 @@ export function NewJobBuilder({
         body: JSON.stringify({
           title: title.trim(),
           deliverableSpec: spec.trim(),
-          amount,
+          amount: amount.trim(),
           criteria,
-          deliveryWindow: Number(deliveryWindow) || 7200,
-          reviewWindow: Number(reviewWindow) || 3600,
+          deliveryWindow: Number(deliveryWindow),
+          reviewWindow: Number(reviewWindow),
         }),
       });
       const body = (await response.json().catch(() => ({}))) as Partial<Created> & { message?: string; error?: string };
@@ -389,12 +415,10 @@ export function NewJobBuilder({
             The engine creates the job and funds it from the buyer account in two Stellar Testnet transactions. It holds its
             testnet keys locally in <code className="font-mono text-[13px]">engine/.env</code>; this page never sees them.
           </p>
-          <button type="button" className="btn btn-ref w-full" disabled={!ready || busy} onClick={() => void submit()}>
+          <button type="button" className="btn btn-ref w-full" disabled={problem !== null || busy} onClick={() => void submit()}>
             {busy ? 'Sending…' : 'Create and fund job'}
           </button>
-          {!ready ? (
-            <p className="text-[13.5px] leading-relaxed text-fg-3">Fill in a title, a specification, a positive amount and every criterion text.</p>
-          ) : null}
+          {problem ? <p className="text-[13.5px] leading-relaxed text-fg-3">{problem}</p> : null}
           {error ? (
             <p role="alert" className="rounded-2xl border border-fail-dim bg-ink-2 px-4 py-3.5 text-[14px] leading-relaxed text-fail">
               {error}
