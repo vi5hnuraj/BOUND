@@ -25,7 +25,8 @@ Agent marketplaces, small task buyers and sellers, and teams that let an agent s
 ## How it works
 
 - **You set the limits.** A delegated agent key never holds USDC. The principal gives it an on-chain mandate in a separate contract: a total budget, a cap per job, a daily cap, one approved seller and an expiry. The agent key can open, accept or dispute jobs, or pay the approved seller directly, and the principal can revoke it at any time to get the unspent budget back. The chain enforces every limit. The Agents page has the full flow: the key is made in your browser, you approve the limits in one call, and you revoke in one tap.
-- **Agents pay per call too.** The engine serves an HTTP 402 (x402-style) paid endpoint, `GET /paid/rule-analysis`. Without payment it answers 402 with the price (0.01 USDC) and the allowed seller. The agent key calls `pay_seller` on the mandate to pay it; the retry carries the transaction hash in `X-PAYMENT`; the engine verifies the USDC transfer on chain and returns the rule analysis. The same payment is refused on replay, and the daily cap counts every paid call.
+- **Agents pay per call too (x402).** The engine serves an x402 paid endpoint, `GET /paid/rule-analysis`. Without payment it answers 402 with the price (0.01 USDC) and the allowed seller. The agent key calls `pay_seller` on the mandate to pay it; the retry carries the transaction hash in `X-PAYMENT`; the engine verifies the USDC transfer on chain and returns the rule analysis with the settlement in `X-PAYMENT-RESPONSE`. The engine is also its own **x402 facilitator** (`GET /facilitator/supported`, `POST /facilitator/verify`, `POST /facilitator/settle`). The same payment is refused on replay, and the daily cap counts every paid call.
+- **Passkey owner and pair codes.** The owner can use a **passkey smart account** (WebAuthn, Passkey Kit wallet contract): the browser signs the mandate calls with the passkey and the engine relayer pays the fee. An agent can ask for a key with a short pair code (`npm run pair -- request --agent G...` or the button on `/agents`); the owner opens `/agents/pair/<CODE>` and approves with the passkey. A device key in the browser tab remains as a fallback.
 - **Agents do the deals.** The buyer's agent locks USDC in escrow with a terms hash, a delivery deadline and a review window. The seller's agent delivers against the terms. On accept, the seller is credited and pulls the money in its own transaction. Every step is signed by the key that took it.
 - **Disputes settle by rule.** Each agreed check pays its share of the price. Anything no check can decide splits at the midpoint. The result is clamped between the buyer's offer and the seller's ask, and the contract rejects any award outside that range. The contract's own `verdict_digest` must equal the off-chain digest of the signed verdict.
 
@@ -139,12 +140,13 @@ The Ideas tab has **🟡 Agent wallet with real limits**: *"A smart account that
 
 | The prompt asks for | What Bound has |
 | --- | --- |
-| A smart account for an agent | The mandate contract holds the principal's USDC. The agent is a separate Stellar key that holds no USDC. |
+| A smart account | The principal can use a **passkey smart account** (Passkey Kit wallet contract; the engine relayer pays fees) or a device key; the mandate contract holds the principal's USDC. The agent is a separate Stellar key that holds no USDC. |
+| The agent asks, the owner approves | Pair code: the agent asks with a short code (`/api/pair`); the owner opens `/agents/pair/<CODE>`, reviews the limits and approves with a passkey. The approval is an on-chain `set_mandate` call, checked against the request. |
 | Pays within limits | The contract checks the total budget and the per-job cap before it opens and funds a job in the escrow, or pays a seller directly. |
 | A daily budget | The contract keeps a per-day cap over a fixed 24-hour window and refuses any charge above it (`AboveDailyCap`). Paid calls, jobs and dispute bonds all count. |
 | Only to merchants you approve | The mandate names one allowed seller; any other seller is refused (`SellerNotAllowed`). |
 | A budget that runs out | The mandate has a budget and an expiry; revoke returns the unspent part at once (`MandateRevoked` after revoke), and anyone can close it at expiry. |
-| Pay over x402 or MPP | **Partly built.** An HTTP 402 (x402-style) paid endpoint: 402 with price (0.01 USDC) and payTo, then a retry with the `pay_seller` transaction hash in `X-PAYMENT`; the engine verifies the on-chain USDC transfer and refuses replays. It is not a full x402 facilitator or an MPP implementation. |
+| Pay over x402 or MPP | **x402 built, MPP not.** An x402 paid endpoint with 402 price/payTo, `X-PAYMENT` proof (`pay_seller` through the mandate), `X-PAYMENT-RESPONSE` on the 200, and an in-process x402 facilitator (`/facilitator/supported`, `/facilitator/verify`, `/facilitator/settle`). The engine verifies the on-chain USDC transfer and refuses replays. No MPP implementation and no third-party facilitator. |
 
 Bound is not a marketplace, an agent registry or an x402 paywall. Its original part is the other half of the payment: a deterministic referee rules a dispute inside the range both parties offered, and the escrow pays out on the already-certified verdict digest.
 
@@ -159,17 +161,18 @@ Job #5 ran on the first mandate deployment (v1) at `CBGGJLS5H2O2BIVTV6DPTZGR7B2W
 
 - **Launch guards:** 500 USDC per job and 25,000 USDC across open jobs; platform fee 2.5% (cap 5%), arbitration fee 5% (cap 10%) with a 0.50 USDC floor; dispute bond 5%; protocol cut and referral share 20% each; pause switch. All settable by the owner, hard-capped in code.
 - **Real jobs:** six have run end to end on Testnet, including two disputes settled by rule and two jobs created and accepted through the agent mandate (v1 and v2). Receipts are in `engine/store/receipts/`, evidence in `engine/store/cases/` and `reports/`.
-- **Tests:** 30 escrow unit tests, 24 mandate unit tests, 15 engine e2e checks offline (24 with one live job through the API), 40 browser checks in Chrome. Web typecheck and production build pass; all 17 routes return 200 against the recorded store.
-- **Balances after job #6:** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0.
+- **Tests:** 30 escrow unit tests, 24 mandate unit tests, 15 engine e2e checks offline (24 with one live job through the API), 40 browser checks in Chrome, and `node tools/verify-testnet.mjs` (11 checks that re-read the recorded transactions and mandate from Testnet). Web typecheck and production build pass; all 18 routes return 200 against the recorded store.
+- **Balances after job #6 (recorded):** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0. Live now the buyer has about 2.005 USDC (the seller moved 2.00 USDC to it to fuel the Testnet faucet) and the seller 5.6575 USDC: the faucet grants (0.05 USDC each) and test mandates came from the buyer account.
 
 Honest caveats:
 
 - Every job so far was opened by us. No outside user has run a job yet.
 - The agent mandate is narrow: one principal, one agent key, one allowed seller, one escrow. Job #6 (v2) ended by expiry (the key was refused with `MandateExpired`, then anyone closed the mandate); job #5 (v1) ended by revoke.
-- The paid endpoint is x402-style, not a full x402 facilitator or MPP implementation. It serves one recorded rule analysis for 0.01 USDC, paid with `pay_seller` through the mandate; replay protection lives in one engine process.
-- The Agents page give-a-key flow needs no wallet extension: the browser makes an owner account, funds it from the Testnet faucet (Stellar Friendbot XLM + 0.15 Testnet USDC from the recorded buyer account, with a USDC trustline signed in the browser), makes an agent key, and signs `set_mandate` and `revoke` with the owner key in the tab. It is a device key kept in the tab session (like a testing key), not a passkey smart account or a wallet extension, so the tab is the wallet: anyone with the tab can spend that owner account. The engine-signed `/api/mandate` routes still exist for scripts.
-- Not audited. Testnet only. Do not put real money in it.
-- No demo video yet; the 90-second script is in [`SUBMISSION.md`](SUBMISSION.md).
+- **Not audited.** Testnet only. Do not put real money in it. `node tools/verify-testnet.mjs` re-checks the recorded transactions and mandate against Testnet, and [`reports/security-review.md`](reports/security-review.md) is our own review; neither is a third-party audit.
+- The paid endpoint is x402, not MPP, and the facilitator is this engine's own routes (not a third-party facilitator service). It serves one recorded rule analysis for 0.01 USDC, paid with `pay_seller` through the mandate; the replay list lives in one engine process.
+- **Passkey and relayer:** the Agents page uses a passkey smart account (Passkey Kit wallet contract) by default, and a device key in the tab as fallback. Passkeys need `http://localhost:3000` or https. The engine relayer pays the transaction fee and submits only mandate `set_mandate`/`revoke` calls and Passkey Kit wallet deploys; it cannot move a smart account's USDC, because only the passkey signs those auth entries. The relayer does pay small Testnet XLM fees for anyone who sends a valid passkey-signed call. The device key is kept in `sessionStorage`: the tab is the wallet for that account.
+- **Pair requests:** `/api/pair` is an ask, not an approval. Anyone with a pair code can view the ask and complete it; the engine checks the on-chain mandate (principal and limits) before marking it approved. Codes expire after 30 minutes and live in `engine/store/pairs.json`.
+- No wallet-extension signing (Freighter, LOBSTR). No demo video yet; the 90-second script is in [`SUBMISSION.md`](SUBMISSION.md).
 
 ## Repository
 
@@ -179,7 +182,8 @@ Honest caveats:
 | `contracts/agent_mandate/` | Soroban contract: agent mandate with budget, per-job cap, daily cap, allowed seller, expiry and `pay_seller`, 24 tests |
 | `engine/` | TypeScript engine: contract clients, canonical hashing, the rule referee (`rules-bounded/1`), HTTP API, CLI, live demos, e2e |
 | `web/` | Next.js 15 app: dashboard, job workspace, explorer, receipts, cases, sandbox, quote, agents with the mandate panel, console |
-| `reports/` | Testnet evidence and build reports |
+| `tools/verify-testnet.mjs` | Re-checks every recorded transaction, the job 6 mandate and the x402 proof against Stellar Testnet |
+| `reports/` | Testnet evidence, our security review and build reports |
 | `SUBMISSION.md`, `AGENTS.md` | DoraHacks copy and video script; build, run and verify guide |
 
 ### The rule referee (`rules-bounded/1`)
@@ -207,9 +211,20 @@ cd web && npm install && npm run dev     # http://127.0.0.1:3000
 
 It reads `engine/store/snapshot.json` and the case files from the engine's store. It shows the six Testnet jobs with their real hashes, and the agent mandate on the Agents page. `npm run build && npm run start` serves the production build. Point `ENGINE_STORE_DIR` at another store to change the data.
 
-**The Agents page has a Give an agent a key panel.** With the engine API running (`npm run server`), the browser makes an owner account, funds it from the Testnet faucet (`POST /api/faucet/friendbot` gives Friendbot XLM; the browser adds the USDC trustline; `POST /api/faucet` gives 0.15 Testnet USDC from the recorded buyer account), makes an agent keypair (secret shown once), and signs `set_mandate` and `revoke` with the owner key in the browser. The engine reads chain state and runs the faucet; it does not sign these calls. The engine-signed routes (`POST /api/mandate`, `/api/mandate/revoke`) still work for scripts.
+**The Agents page has a Give an agent a key panel.** With the engine API running (`npm run server`), open `http://localhost:3000/agents` (use `localhost`, not `127.0.0.1`, so WebAuthn passkeys work). The browser registers a passkey, deploys a Passkey Kit smart account (the engine relayer submits it and pays the fee), and funds it from the Testnet faucet (`POST /api/faucet` sends 0.05 Testnet USDC from the recorded buyer account). The agent key is made in the browser (secret shown once). The browser signs `set_mandate` and `revoke` with the passkey; the engine relayer signs only the outer envelope with the buyer key and submits. A fallback **Device key** mode makes a Stellar keypair in the tab, funds it with Friendbot XLM + USDC (the tab adds the USDC trustline) and signs and sends the calls itself. The engine-signed routes (`POST /api/mandate`, `/api/mandate/revoke`) still work for scripts.
 
-**The engine API (local, holds Testnet keys):****
+**Pair code (agent asks, owner approves):**
+
+```bash
+cd engine && npm run pair -- request --agent <agent G...> --budget 0.04 --per-day 0.02 --per-job 0.02 --minutes 30 --seller <seller G...>
+# prints a pair code and a link: http://localhost:3000/agents/pair/ABCD-EFGH
+# the owner opens the link, creates/funds an owner account (passkey) and approves
+# the agent prints: Approved. Mandate tx: <hash>; Principal (owner): <G... or C...>
+```
+
+The same ask can be made from the Agents page: **Ask for a key (get a pair link)** in step 02.
+
+**The engine API (local, holds Testnet keys):**
 
 ```bash
 cd engine
@@ -221,7 +236,7 @@ npm run status          # read config, caps, balances and receipts from chain
 
 Variables (names only, see `engine/.env.example`): `STELLAR_NETWORK`, `STELLAR_RPC_URL`, `STELLAR_NETWORK_PASSPHRASE`, `ESCROW_CONTRACT_ID`, `USDC_SAC_ID`, `USDC_DECIMALS`, `OWNER_SECRET`, `BUYER_SECRET`, `SELLER_SECRET`, `ARBITER_SECRET`, `TREASURY_SECRET`, `ENGINE_PORT`, `ENGINE_ORIGINS`; for the mandate demo also `MANDATE_CONTRACT_ID` and `AGENT_SECRET`. No real values are in the repository.
 
-Routes: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate`, `/paid/rule-analysis`; `POST /api/jobs`, `/api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `/api/rule/:id`, `/api/mandate`, `/api/mandate/{revoke,close,pay}`. The web console page lists them.
+Routes: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate`, `/api/pair/:code`, `/facilitator/supported`, `/paid/rule-analysis`; `POST /api/jobs`, `/api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `/api/rule/:id`, `/api/mandate`, `/api/mandate/{revoke,close,pay}`, `/api/faucet/friendbot`, `/api/faucet`, `/api/relay`, `/api/pair`, `/api/pair/:code/{complete,cancel}`, `/facilitator/verify`, `/facilitator/settle`. The web console page lists them.
 
 **The live demo (spends Testnet USDC):**
 
@@ -232,7 +247,7 @@ npm run demo -- --no-dispute --accept --refund   # accept flow and refund-after-
 npm run mandate              # mandate v2: daily cap, a 0.01 USDC HTTP 402 paid API call (replay refused), a 0.25 USDC job, then expiry and close
 ```
 
-The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account that made the recorded run has about 1.57 USDC left, which is not enough for another 5 USDC flagship run.
+The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account has about 2.005 USDC now (the seller moved 2.00 USDC to it to fuel the 0.05 USDC faucet grants), which is not enough for another 5 USDC flagship run.
 
 **The contract tests:**
 
@@ -251,6 +266,12 @@ cd web && npm run e2e               # 40 browser checks in Google Chrome; start 
 ```
 
 The engine test starts its own API server on a spare port (8799). The web test needs Google Chrome (or `CHROME_PATH`) and `web/node_modules`. Last results: 24/24 engine checks with `--live`, 40/40 web checks.
+
+**Check the recorded evidence against Testnet (no keys needed):**
+
+```bash
+node tools/verify-testnet.mjs   # 11 checks: contracts, 35 recorded txs, job 6 mandate args, balances, x402 proof
+```
 
 ## Verify a ruling without trusting the web app
 
@@ -274,10 +295,11 @@ stellar contract invoke --id CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLL
   -- get_mandate --agent GBHSHJAWJVV2VS67LUIKJHMQ5KY6NHPABBXJBG2YDSAKJTS6WNVDZQUW
 ```
 
-To see the HTTP 402 challenge of the paid endpoint:
+To see the x402 challenge of the paid endpoint and the facilitator:
 
 ```bash
 curl -s http://127.0.0.1:8787/paid/rule-analysis?jobId=1    # 402 with accepts[0]: price 100000 units (0.01 USDC), payTo Bolt
+curl -s http://127.0.0.1:8787/facilitator/supported           # { kinds: [{ x402Version: 1, scheme: 'exact', network: 'stellar-testnet' }] }
 ```
 
 ## Security
@@ -288,6 +310,9 @@ curl -s http://127.0.0.1:8787/paid/rule-analysis?jobId=1    # 402 with accepts[0
 - **Owner powers:** fee and guard changes only affect new jobs. Fees are capped on chain (platform ≤ 5%, arbitration ≤ 10%, protocol cut ≤ 50%, referral share ≤ 50%).
 - **Signed verdicts:** every verdict must match the contract's own `verdict_digest` and be inside the parties' offers, the rule band and the time windows.
 - **Mandate limits:** `set_mandate`, `revoke` and `sweep` are principal-only; the agent key can only call `create_job`, `accept_delivery`, `dispute_delivery` and `pay_seller`, inside the policy (budget, per-job cap, daily cap, allowed seller, expiry).
+- **Passkey and relayer:** the passkey never leaves the device authenticator. The engine relayer (`POST /api/relay`) signs the outer envelope with the buyer key and accepts only mandate `set_mandate`/`revoke` calls and Passkey Kit wallet deploys (WASM hash `97ce0478…a764e`); it never signs for a smart account and cannot move its USDC. The relayer does pay small Testnet XLM fees for valid passkey-signed allowed calls.
+- **Faucet:** `POST /api/faucet` sends at most 0.25 Testnet USDC per call (0.05 by default) from the throwaway buyer account to a G... or C... address; it is a Testnet demo faucet, not a service.
+- **Pair requests:** a request is only an ask; the approval is checked against the on-chain mandate (agent, principal, total budget, per-job cap, daily cap, allowed seller) before the request is marked approved. Pair codes are short and expire after 30 minutes; do not treat a code as a secret.
 
 ## License
 
