@@ -22,8 +22,8 @@ const CHECKS: [IconName, string, string][] = [
   ['quote', 'contains', 'strings contained'],
 ];
 
-export default function PlayPage() {
-  const snapshot = snapshotSafe();
+export default async function PlayPage() {
+  const snapshot = await snapshotSafe();
   const featured = snapshot?.jobs.find((job) => job.flow === 'dispute');
   const arbitration = featured?.arbitration;
 

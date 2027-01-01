@@ -19,7 +19,7 @@ export const metadata = {
 export default async function PairPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   if (!/^[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}$/.test(code)) notFound();
-  const snapshot = snapshotSafe();
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   return (
     <>

@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ owner: string }> }): Promise<Metadata> {
   const { owner } = await params;
-  const snapshot = snapshotSafe();
+  const snapshot = await snapshotSafe();
   const role = snapshot ? roleFor(snapshot, owner) : null;
   return { title: role ? `${role.name} · ${role.role}` : 'Agent' };
 }
@@ -27,7 +27,7 @@ const ABOUT: Record<string, string> = {
 
 export default async function AgentPage({ params }: { params: Promise<{ owner: string }> }) {
   const { owner } = await params;
-  const snapshot = snapshotSafe();
+  const snapshot = await snapshotSafe();
   if (!snapshot) notFound();
   const role = roleFor(snapshot, owner);
   const jobs = jobsFor(snapshot, owner);

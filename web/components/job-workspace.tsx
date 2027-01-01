@@ -62,8 +62,8 @@ function DealCard({ job, snapshot }: { job: Receipt; snapshot: Snapshot }) {
 /// Full workspace for one job: the timeline of on-chain steps, the agreed
 /// terms, the evidence, and (for a dispute) the ruling and its arithmetic. The
 /// proof page opens with the receipt; the others close with it.
-export function JobWorkspace({ jobId, receiptFirst = false }: { jobId: number; receiptFirst?: boolean }) {
-  const data = getJobSafe(jobId);
+export async function JobWorkspace({ jobId, receiptFirst = false }: { jobId: number; receiptFirst?: boolean }) {
+  const data = await getJobSafe(jobId);
   if (!data) notFound();
   const { receipt: job, snapshot } = data;
   const arbitration = job.arbitration;

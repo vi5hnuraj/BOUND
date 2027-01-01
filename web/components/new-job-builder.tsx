@@ -474,8 +474,8 @@ export function NewJobBuilder({
                 Fund transaction <ArrowUpRight />
               </a>
               <p className="leading-relaxed text-fg-3">
-                The dashboard reads the engine snapshot. Re-run <code className="font-mono text-[13px]">npm run demo</code> or the
-                engine CLI to refresh the snapshot with the new job, then deliver against it with the engine API.
+                The job is on chain and in the live engine snapshot. Open the explorer to see it, or use the engine API for
+                delivery, accept and dispute.
               </p>
               <Link href="/explorer" className="btn btn-sm self-start">
                 Open the explorer

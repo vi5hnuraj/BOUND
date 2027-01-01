@@ -10,8 +10,8 @@ export const metadata = {
   description: 'Every recorded job and every on-chain step, with its Stellar Testnet transaction.',
 };
 
-export default function ExplorerPage() {
-  const snapshot = snapshotSafe();
+export default async function ExplorerPage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const jobs = [...snapshot.jobs].sort((a, b) => b.jobId - a.jobId);
   const activity = [...snapshot.activity].reverse();

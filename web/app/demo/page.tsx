@@ -49,8 +49,8 @@ function outcome(job: Receipt, snapshot: Snapshot): string {
   return `A clean ${job.amount} USDC delivery, accepted inside the review window.${delegated} The seller pulled ${exact(job.withdrawals['seller'])} USDC; the ${pct(snapshot.config.platformFeeBps)} platform fee stays a pull credit for the treasury.`;
 }
 
-export default function DemoPage() {
-  const snapshot = snapshotSafe();
+export default async function DemoPage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const featured = snapshot.jobs.find((job) => job.flow === 'dispute') ?? snapshot.jobs[0];
   const others = snapshot.jobs.filter((job) => job.jobId !== featured?.jobId);

@@ -12,8 +12,8 @@ export const metadata = {
   description: 'Write the terms, pick the checks, and let the engine fund the job on Stellar Testnet.',
 };
 
-export default function NewJobPage() {
-  const snapshot = snapshotSafe();
+export default async function NewJobPage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) {
     return (
       <NoSnapshot>

@@ -11,8 +11,8 @@ export const metadata = {
   description: 'Your jobs on both sides, what needs you next, and everything the agents signed for you.',
 };
 
-export default function DashboardPage() {
-  const snapshot = snapshotSafe();
+export default async function DashboardPage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const jobs = [...snapshot.jobs].sort((a, b) => b.jobId - a.jobId);
   const activity = [...snapshot.activity].reverse().slice(0, 12);

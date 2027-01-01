@@ -23,8 +23,8 @@ const BOUNDS: [IconName, string, string][] = [
   ['check', 'Digest and payout together', 'The contract records a verdict digest bound to its own address and every field, and pays out in the same transaction.'],
 ];
 
-export default function ArbitersPage() {
-  const snapshot = snapshotSafe();
+export default async function ArbitersPage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const { config } = snapshot;
   const ruled = snapshot.jobs.filter((job) => job.arbitration !== undefined);

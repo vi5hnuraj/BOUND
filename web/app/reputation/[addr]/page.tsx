@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ addr: string }> }): Promise<Metadata> {
   const { addr } = await params;
-  const snapshot = snapshotSafe();
+  const snapshot = await snapshotSafe();
   const role = snapshot ? roleFor(snapshot, addr) : null;
   return { title: role ? `Reputation · ${role.name}` : 'Reputation' };
 }
@@ -44,7 +44,7 @@ function Side({ icon, tone, title, rows, note }: { icon: IconName; tone: 'pip' |
 
 export default async function ReputationPage({ params }: { params: Promise<{ addr: string }> }) {
   const { addr } = await params;
-  const snapshot = snapshotSafe();
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const role = roleFor(snapshot, addr);
   const jobs = jobsFor(snapshot, addr);

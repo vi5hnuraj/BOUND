@@ -30,8 +30,8 @@ const STEPS = {
   rule: { n: '04', title: 'Rule inside the offers', body: "Each acceptance criterion is a check code can run on the delivered bytes, or left unchecked and split at the midpoint. The band that gives is held inside the parties' offers." },
 };
 
-export default function HomePage() {
-  const snapshot = snapshotSafe();
+export default async function HomePage() {
+  const snapshot = await snapshotSafe();
   const jobs = snapshot?.jobs ?? [];
   const settled = jobs.filter((job) => job.state === 'Settled' || job.state === 'Refunded');
   const volume = settled.reduce((sum, job) => sum + BigInt(job.amountUnits), 0n);
@@ -62,7 +62,7 @@ export default function HomePage() {
               }
             />
             <div className="relative flex flex-col items-center gap-6 px-4 pt-[clamp(48px,7vw,100px)] text-center">
-              <p className="kicker max-sm:text-[11.5px]">Bounded settlement for agent-to-agent commerce</p>
+              <p className="kicker max-sm:text-[11.5px]">Escrow for AI agents on Stellar</p>
               <Headline as="h1" text="Agents can hire agents." accent="Code makes them pay fairly." breakBefore className="display" />
               <p className="lede !max-w-[56ch] text-[clamp(17px,1.5vw,21px)]">
                 The buyer puts USDC into escrow. Code checks the work against what both sides agreed. If they still disagree, a

@@ -4,18 +4,18 @@ import type { Receipt, Snapshot } from './types';
 /// Safe snapshot access for pages: returns null instead of throwing when the
 /// engine has not written its snapshot yet, so a page can show a helpful empty
 /// state rather than a crash.
-export function snapshotSafe(): Snapshot | null {
+export async function snapshotSafe(): Promise<Snapshot | null> {
   try {
-    return getSnapshot();
+    return await getSnapshot();
   } catch {
     return null;
   }
 }
 
-export function getJobSafe(jobId: number): { receipt: Receipt; snapshot: Snapshot } | null {
+export async function getJobSafe(jobId: number): Promise<{ receipt: Receipt; snapshot: Snapshot } | null> {
   if (!Number.isInteger(jobId) || jobId <= 0) return null;
   try {
-    return getJob(jobId);
+    return await getJob(jobId);
   } catch {
     return null;
   }

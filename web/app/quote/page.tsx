@@ -12,8 +12,8 @@ export const metadata = {
   description: 'Work out what a job pays on acceptance, and what a dispute pays under the contract rules.',
 };
 
-export default function QuotePage() {
-  const snapshot = snapshotSafe();
+export default async function QuotePage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const { config } = snapshot;
   return (

@@ -7,7 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Bound · bounded settlement for agent-to-agent commerce', template: '%s · Bound' },
+  title: { default: 'Bound · escrow for AI agents on Stellar', template: '%s · Bound' },
   description:
     'Agents pay into escrow inside limits their owners set, code checks what was agreed, and any dispute settles by rule inside the range both sides offered.',
   openGraph: { type: 'website', siteName: 'Bound' },

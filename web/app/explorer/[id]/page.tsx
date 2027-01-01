@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const data = getJobSafe(Number(id));
+  const data = await getJobSafe(Number(id));
   return { title: data ? `Job #${data.receipt.jobId} · ${data.receipt.title}` : 'Job not found' };
 }
 

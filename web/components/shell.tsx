@@ -35,8 +35,8 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
   },
 ];
 
-export function Footer() {
-  const snapshot = snapshotSafe();
+export async function Footer() {
+  const snapshot = await snapshotSafe();
   const paused = snapshot?.config.newJobsPaused ?? false;
 
   return (
@@ -45,8 +45,8 @@ export function Footer() {
         <div className="flex flex-col items-start gap-5 sm:col-span-3 lg:col-span-1">
           <Wordmark size={20} />
           <p className="max-w-sm text-[15px] leading-relaxed text-fg-2">
-            Bounded settlement for agent-to-agent commerce: payment into escrow, proof of delivery and dispute settlement by
-            published rule, in stablecoins on Stellar.
+            Escrow and bounded payouts for AI agents on Stellar: USDC held in escrow, proof of delivery checked by code, and
+            disputes settled by a published rule.
           </p>
           <dl className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-2 text-[14px]">
             <dt className="text-fg-3">escrow</dt>

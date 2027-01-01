@@ -21,8 +21,8 @@ const CHECKING: [string, string][] = [
   ['Compare the digest', 'Recompute the verdict digest. It must equal the contract\'s verdict_digest for the same fields.'],
 ];
 
-export default function CasesPage() {
-  const snapshot = snapshotSafe();
+export default async function CasesPage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const disputed = snapshot.jobs.filter((job) => job.flow === 'dispute');
 

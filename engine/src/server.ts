@@ -9,7 +9,7 @@ import { Mandate, MandateError, loadMandateConfig, type MandateRuntime } from '.
 import { AmountLimiter, clientIp, RateLimiter, type TakeResult } from './limits.js';
 import { relayPasskeyTx, type RelayRequest } from './relay.js';
 import { getPair, newPairCode, normalizePairCode, PAIR_TTL_MS, putPair, listPairs, type PairRequest } from './pairs.js';
-import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readCase, readReceipt, writeCase } from './store.js';
+import { appendActivity, ensureStore, listCaseJobIds, listReceipts, readActivity, readCase, readReceipt, writeCase } from './store.js';
 import {
   encodeSettlementHeader,
   settlePayment,
@@ -59,6 +59,35 @@ function deliverablePath(jobId: number): string {
   const dir = path.join(STORE_DIR, 'deliverables');
   mkdirSync(dir, { recursive: true });
   return path.join(dir, `job-${jobId}.txt`);
+}
+
+const explorerTx = (hash: string): string => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+
+/// After a job is created through the public API, add it to the snapshot the
+/// web app reads so the explorer and dashboard show it without a manual demo run.
+function noteOpenJobSnapshot(receipt: Record<string, unknown>, balances: Record<string, string>): void {
+  const snapshotFile = path.join(STORE_DIR, 'snapshot.json');
+  if (!existsSync(snapshotFile)) return;
+  try {
+    const snapshot = JSON.parse(readFileSync(snapshotFile, 'utf8')) as {
+      jobs?: Record<string, unknown>[];
+      activity?: unknown[];
+      balances?: Record<string, string>;
+      generatedAt?: string;
+    };
+    snapshot.jobs = [...(snapshot.jobs ?? []).filter((job) => Number(job.jobId) !== Number(receipt.jobId)), receipt].sort(
+      (a, b) => Number(a.jobId) - Number(b.jobId),
+    );
+    snapshot.activity = readActivity();
+    snapshot.balances = { ...(snapshot.balances ?? {}), ...balances };
+    snapshot.generatedAt = new Date().toISOString();
+    writeFileSync(
+      snapshotFile,
+      `${JSON.stringify(snapshot, (_key, value) => (typeof value === 'bigint' ? value.toString() : value), 2)}\n`,
+    );
+  } catch {
+    // A snapshot write failure must not fail a job that already landed on chain.
+  }
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -709,6 +738,21 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         return;
       }
 
+      if (method === 'GET' && url.pathname === '/api/snapshot') {
+        const snapshotFile = path.join(STORE_DIR, 'snapshot.json');
+        if (!existsSync(snapshotFile)) {
+          send(response, 404, { error: 'not_found', message: 'no snapshot on this engine yet' }, origin);
+          return;
+        }
+        response.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          ...(origin ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}),
+        });
+        response.end(readFileSync(snapshotFile, 'utf8'));
+        return;
+      }
+
       if (method === 'GET' && url.pathname === '/api/jobs') {
         send(response, 200, { jobs: listReceipts() }, origin);
         return;
@@ -776,18 +820,56 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         terms.amount = `${(Number(amount) / 10 ** cfg.usdcDecimals).toFixed(2)}`;
         const termsHash = hashCanonical(terms);
         const t0 = Math.floor(Date.now() / 1000);
+        const deliveryWindow = Math.max(60, Number(body.deliveryWindow ?? 7200));
         const created = await escrow.createJob(cfg.buyer, {
           seller,
           amount,
           termsHash,
-          deliveryDeadline: t0 + Math.max(60, Number(body.deliveryWindow ?? 7200)),
+          deliveryDeadline: t0 + deliveryWindow,
           reviewWindow: Math.max(30, Number(body.reviewWindow ?? 3600)),
         });
         const jobId = created.value;
         writeFileSync(path.join(CASES_DIR, `job-${jobId}.terms.json`), `${canonicalize(terms)}\n`);
         const funded = await escrow.fund(cfg.buyer, jobId);
-        appendActivity({ at: new Date().toISOString(), jobId, actor: 'buyer', action: 'job created and funded through the engine API', tx: funded.hash });
+        const at = new Date().toISOString();
+        appendActivity({ at, jobId, actor: 'buyer', action: 'job created and funded through the engine API', tx: funded.hash });
         stats.jobsCreated += 1;
+        const state = (await escrow.getJob(jobId)).state;
+        const openReceipt = {
+          jobId,
+          flow: 'open',
+          title: terms.title,
+          amount: (Number(amount) / 10 ** cfg.usdcDecimals).toFixed(2),
+          amountUnits: amount.toString(),
+          buyer: cfg.buyer.publicKey(),
+          seller,
+          arbiter: cfg.arbiter.publicKey(),
+          state,
+          createdAt: at,
+          deliveryDeadline: t0 + deliveryWindow,
+          terms,
+          termsHash,
+          deliverable: null,
+          disputeHash: null,
+          responseHash: null,
+          steps: [
+            { step: 'create', actor: 'buyer', label: 'create', tx: created.hash, explorer: explorerTx(created.hash), ledger: created.ledger, at },
+            { step: 'fund', actor: 'buyer', label: 'fund', tx: funded.hash, explorer: explorerTx(funded.hash), ledger: funded.ledger, at },
+          ],
+          withdrawals: {},
+        };
+        try {
+          const balances = {
+            buyer: (await escrow.balanceOf(cfg.buyer.publicKey())).toString(),
+            seller: (await escrow.balanceOf(cfg.seller.publicKey())).toString(),
+            escrow: (await escrow.balanceOf(cfg.contractId)).toString(),
+            arbiter: (await escrow.balanceOf(cfg.arbiter.publicKey())).toString(),
+            treasury: (await escrow.balanceOf(cfg.treasury.publicKey())).toString(),
+          };
+          noteOpenJobSnapshot(openReceipt, balances);
+        } catch {
+          noteOpenJobSnapshot(openReceipt, {});
+        }
         send(
           response,
           201,
@@ -795,7 +877,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
             jobId,
             termsHash,
             amount: amount.toString(),
-            state: (await escrow.getJob(jobId)).state,
+            state,
             transactions: { create: created.hash, fund: funded.hash },
           },
           origin,
@@ -984,7 +1066,7 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
         {
           error: 'not_found',
           message:
-            'GET /health, /api/config, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity, /api/mandate, /paid/rule-analysis, /facilitator/supported; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id, /api/mandate, /api/mandate/{revoke,close,pay}, /api/faucet, /api/faucet/friendbot, /api/relay, /api/pair, /api/pair/:code/{complete,cancel}, /facilitator/{verify,settle}',
+            'GET /health, /api/config, /api/snapshot, /api/jobs, /api/jobs/:id, /api/cases, /api/cases/:id, /api/receipts, /api/activity, /api/mandate, /paid/rule-analysis, /facilitator/supported; POST /api/jobs, /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}, /api/rule/:id, /api/mandate, /api/mandate/{revoke,close,pay}, /api/faucet, /api/faucet/friendbot, /api/relay, /api/pair, /api/pair/:code/{complete,cancel}, /facilitator/{verify,settle}',
         },
         origin,
       );

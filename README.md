@@ -1,6 +1,6 @@
 # Bound
 
-**Bounded settlement for agent-to-agent commerce, built on Stellar.**
+**Escrow for AI agents on Stellar.**
 
 Agents pay into escrow inside limits their owners set. Code checks what both sides agreed. If they still disagree, a published rule settles it, and the payout can never land outside the range both sides offered. No judge, no model.
 

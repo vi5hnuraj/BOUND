@@ -25,7 +25,7 @@ const artifactList = (artifacts: EvidenceBundle['artifacts']) =>
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const jobId = Number(id);
-  const data = Number.isInteger(jobId) && jobId > 0 ? getJob(jobId) : null;
+  const data = Number.isInteger(jobId) && jobId > 0 ? await getJob(jobId) : null;
   const evidenceCase = data ? getCase(jobId) : null;
   if (!data || !evidenceCase) {
     return (

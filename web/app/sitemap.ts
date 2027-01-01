@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next';
 const BASE = 'https://bound-escrow.vercel.app';
 
 const ROUTES: [string, string][] = [
-  ['', 'Bounded settlement for agent-to-agent commerce'],
+  ['', 'Escrow for AI agents on Stellar'],
   ['/console', 'The engine HTTP interface'],
   ['/play', 'Sandbox: try to break the guardrail'],
   ['/dashboard', 'Every deal the agents are in'],

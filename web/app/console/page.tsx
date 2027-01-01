@@ -73,8 +73,8 @@ function Command({ value }: { value: string }) {
   );
 }
 
-export default function ConsolePage() {
-  const snapshot = snapshotSafe();
+export default async function ConsolePage() {
+  const snapshot = await snapshotSafe();
   const reads = ENDPOINTS.filter((route) => route.method === 'GET').length;
 
   return (

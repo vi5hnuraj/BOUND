@@ -10,12 +10,35 @@ export function storeDir(): string {
   return process.env['ENGINE_STORE_DIR'] ?? path.join(process.cwd(), '..', 'engine', 'store');
 }
 
-export function getSnapshot(): Snapshot {
+/// The live engine, when one is configured. The web app reads the snapshot from
+/// it first, so a job opened on the site shows up without a redeploy.
+function engineBase(): string | null {
+  const url = process.env['ENGINE_URL'] ?? process.env['NEXT_PUBLIC_ENGINE_URL'];
+  return url && url.trim() !== '' ? url.replace(/\/+$/, '') : null;
+}
+
+function fileSnapshot(): Snapshot {
   const file = path.join(storeDir(), 'snapshot.json');
   if (!existsSync(file)) {
     throw new Error(`no snapshot at ${file}; run "npm run demo" in engine/ first`);
   }
   return JSON.parse(readFileSync(file, 'utf8')) as Snapshot;
+}
+
+export async function getSnapshot(): Promise<Snapshot> {
+  const base = engineBase();
+  if (base) {
+    try {
+      const response = await fetch(`${base}/api/snapshot`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+      if (response.ok) {
+        const body = (await response.json()) as Partial<Snapshot>;
+        if (body && Array.isArray(body.jobs) && typeof body.contractId === 'string') return body as Snapshot;
+      }
+    } catch {
+      // Engine unreachable: use the snapshot committed with the repo.
+    }
+  }
+  return fileSnapshot();
 }
 
 export function getCasesDir(): string {
@@ -36,8 +59,8 @@ export function getCase(jobId: number): EvidenceCase | null {
   return evidenceCase;
 }
 
-export function getJob(jobId: number): { receipt: Receipt; snapshot: Snapshot } | null {
-  const snapshot = getSnapshot();
+export async function getJob(jobId: number): Promise<{ receipt: Receipt; snapshot: Snapshot } | null> {
+  const snapshot = await getSnapshot();
   const receipt = snapshot.jobs.find((job) => job.jobId === jobId);
   if (!receipt) return null;
   return { receipt, snapshot };

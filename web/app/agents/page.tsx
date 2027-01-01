@@ -26,8 +26,8 @@ const ROLE_ICON: Record<string, IconName> = {
   mandate: 'file',
 };
 
-export default function AgentsPage() {
-  const snapshot = snapshotSafe();
+export default async function AgentsPage() {
+  const snapshot = await snapshotSafe();
   if (!snapshot) return <NoSnapshot />;
   const { mandate, config } = snapshot;
   // The mandate is a contract, not an agent; it gets its own section below.
