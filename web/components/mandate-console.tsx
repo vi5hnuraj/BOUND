@@ -683,17 +683,29 @@ export function MandateConsole({
     setNotice(null);
     try {
       const config = await getCfg();
-      const returned = live?.remaining;
       const args = { principal: ownerAddress, agent };
-      const hash =
-        owner.kind === 'device'
-          ? (await sendSigned<bigint>(owner.keypair, config, (client) => client.revoke(args))).hash
-          : await signWithPasskey(owner, config, (client) => client.revoke(args));
+      // The contract returns the unspent it just sent back. The device path
+      // reads that exact number from the transaction result; the passkey path
+      // re-reads the mandate first, so the figure reflects any spend through
+      // the mandate since the last read instead of a stale one.
+      let hash: string;
+      let returned: string | null = null;
+      if (owner.kind === 'device') {
+        const sent = await sendSigned<bigint>(owner.keypair, config, (client) => client.revoke(args));
+        hash = sent.hash;
+        returned = sent.value.toString();
+      } else {
+        returned = (await fetchState(agent).catch(() => null))?.remaining ?? live?.remaining ?? null;
+        hash = await signWithPasskey(owner, config, (client) => client.revoke(args));
+      }
       await fetchState(agent).catch(() => null);
       setNotice({
         label: `Mandate revoked: signed in your browser with your ${owner.kind === 'passkey' ? 'passkey' : 'owner key'}; unspent budget returned to your owner account`,
         tx: hash,
-        extra: `${usdc(returned)} USDC came back to your owner account`,
+        extra:
+          returned !== null
+            ? `${usdc(returned)} USDC came back to your owner account`
+            : 'The unspent budget came back to your owner account',
       });
     } catch (cause) {
       setError(friendly(cause));
