@@ -162,8 +162,8 @@ Bound is not a marketplace, an agent registry or an x402 paywall. Its original p
 Job #5 ran on the first mandate deployment (v1) at `CBGGJLS5H2O2BIVTV6DPTZGR7B2WRQK56KZGPLK65LO7NOBPCSSPRR27`, deploy tx `5647200e…`. The current contract is v2, deployed for job #6.
 
 - **Launch guards:** 500 USDC per job and 25,000 USDC across open jobs; platform fee 2.5% (cap 5%), arbitration fee 5% (cap 10%) with a 0.50 USDC floor; dispute bond 5%; protocol cut and referral share 20% each; pause switch. All settable by the owner, hard-capped in code.
-- **Real jobs:** seven have run end to end on Testnet, including two disputes settled by rule, two jobs created and accepted through the agent mandate (v1 and v2), and job 8, which the live e2e created and settled through the HTTP API. Receipts are in `engine/store/receipts/`, evidence in `engine/store/cases/` and `reports/`.
-- **Tests:** 30 escrow unit tests, 24 mandate unit tests, 17 engine e2e checks offline (26 with one live job through the API), 40 browser checks in Chrome, and `node tools/verify-testnet.mjs` (11 checks that re-read the recorded transactions and mandate from Testnet). Web typecheck and production build pass; all 18 routes return 200 against the recorded store.
+- **Real jobs:** seven have run end to end on Testnet, including two disputes settled by rule, two jobs created and accepted through the agent mandate (v1 and v2), and job 8, which the live e2e created and settled through the HTTP API. Job 9 was opened through the public New Job page on the hosted site and is funded, waiting on its first delivery. Receipts are in `engine/store/receipts/`, evidence in `engine/store/cases/` and `reports/`.
+- **Tests:** 30 escrow unit tests, 24 mandate unit tests, 17 engine e2e checks offline (26 with one live job through the API), 48 browser checks in Chrome, and `node tools/verify-testnet.mjs` (11 checks that re-read the recorded transactions and mandate from Testnet). Web typecheck and production build pass; all 40 route requests return 200 against the recorded store.
 - **Balances after job #6 (recorded):** buyer 1.31 USDC, seller 7.64 USDC, escrow 1.03125 USDC (pull credits for the treasury), agent key 0, mandate contract 0. Live on 2026-12-31 the buyer has about 35.865 USDC and the seller 5.6965 USDC: the faucet grants and test mandates came from the buyer account, which was refilled after earlier runs left it at 1.865 USDC (two 0.05 USDC faucet grants and a 0.04 USDC public test job, on top of the 2.00 USDC the seller moved to it to fuel the Testnet faucet).
 
 Honest caveats:
@@ -259,7 +259,7 @@ npm run demo -- --no-dispute --accept --refund   # accept flow and refund-after-
 npm run mandate              # mandate v2: daily cap, a 0.01 USDC HTTP 402 paid API call (replay refused), a 0.25 USDC job, then expiry and close
 ```
 
-The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account has about 35.865 USDC now (checked on Horizon, 2026-12-31), which covers another 5 USDC flagship run; top it up again if the balance drops.
+The demo creates jobs, funds them, delivers, disputes, responds, rules, relays the verdict and withdraws, then rewrites `engine/store/snapshot.json`, receipts and case files. Each run uses new Testnet USDC from the buyer account; fund the party accounts before running it again. The buyer account has about 54.715 USDC now (checked on Horizon, 2027-01-01), which covers another 5 USDC flagship run; top it up again if the balance drops.
 
 **The contract tests:**
 
@@ -274,7 +274,7 @@ stellar contract build                     # rebuild a WASM (needs the wasm32v1-
 ```bash
 cd engine && npm run e2e            # 15 checks: offline rule maths and every API read/refusal; spends nothing
 cd engine && npm run e2e -- --live  # also runs one real 1.00 USDC job through the API (spends Testnet USDC; adds it to the snapshot)
-cd web && npm run e2e               # 40 browser checks in Google Chrome; start the web app first, then run this in another terminal
+cd web && npm run e2e               # 48 browser checks in Google Chrome; start the web app first, then run this in another terminal
 ```
 
 The engine test starts its own API server on a spare port (8799). The web test needs Google Chrome (or `CHROME_PATH`) and `web/node_modules`. Last results: 17/17 engine checks offline (the `--live` run adds the live job checks), 40/40 web checks.
@@ -282,7 +282,7 @@ The engine test starts its own API server on a spare port (8799). The web test n
 **Check the recorded evidence against Testnet (no keys needed):**
 
 ```bash
-node tools/verify-testnet.mjs   # 11 checks: contracts, 35 recorded txs, job 6 mandate args, balances, x402 proof
+node tools/verify-testnet.mjs   # 11 checks: contracts, 44 recorded txs, job 6 mandate args, balances, x402 proof
 ```
 
 ## Verify a ruling without trusting the web app

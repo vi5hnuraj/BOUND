@@ -155,7 +155,7 @@ export default async function ReputationPage({ params }: { params: Promise<{ add
                 </td>
                 <td className="whitespace-nowrap num">{job.amount} USDC</td>
                 <td className="text-fg-2">
-                  {job.arbitration ? `ruled ${job.arbitration.ruling.sellerAwardBps / 100}% to the seller` : job.flow === 'refund' ? 'refunded' : 'accepted'}
+                  {job.arbitration ? `ruled ${job.arbitration.ruling.sellerAwardBps / 100}% to the seller` : job.flow === 'refund' ? 'refunded' : job.flow === 'open' ? 'open' : 'accepted'}
                 </td>
               </tr>
             ))}

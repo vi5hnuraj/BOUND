@@ -265,6 +265,8 @@ export default function HomePage() {
                         <span className="text-ref">ruled {job.arbitration.ruling.sellerAwardBps / 100}% to seller</span>
                       ) : job.flow === 'refund' ? (
                         'refunded after missed deadline'
+                      ) : job.flow === 'open' ? (
+                        'funded, nothing delivered yet'
                       ) : (
                         `accepted, platform fee ${pct(snapshot?.config.platformFeeBps)}`
                       )}

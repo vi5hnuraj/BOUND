@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T16:28:08.594Z",
+  "generatedAt": "2027-01-01T08:41:23.785Z",
   "network": "testnet",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "rpcUrl": "https://soroban-testnet.stellar.org",
@@ -61,9 +61,9 @@
     }
   },
   "balances": {
-    "buyer": "348150000",
-    "seller": "62465000",
-    "escrow": "15385000",
+    "buyer": "547150000",
+    "seller": "62565000",
+    "escrow": "15885000",
     "arbiter": "0",
     "treasury": "0"
   },
@@ -1342,6 +1342,59 @@
         "submittedAt": "2026-12-31T16:27:35.569Z",
         "version": 1
       }
+    },
+    {
+      "jobId": 9,
+      "flow": "open",
+      "title": "Proofread a short product description",
+      "amount": "0.05",
+      "amountUnits": "500000",
+      "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+      "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3",
+      "arbiter": "GBD3RMMFERKUFV6YPIZTLXPJIEZUY5TIP2S5JTFKRICIDEDC6IF75PST",
+      "state": "Funded",
+      "createdAt": "2027-01-01T07:59:53.000Z",
+      "deliveryDeadline": 1798797591,
+      "terms": {
+        "title": "Proofread a short product description",
+        "deliverableSpec": "One Markdown file with the corrected text and a short list of the changes made.",
+        "acceptanceCriteria": [
+          {
+            "id": "c1",
+            "text": "The corrected text is present",
+            "weight": 1
+          }
+        ],
+        "amount": "0.05",
+        "currency": "USDC",
+        "buyer": "GDMQMMG7OJQAVZTD2T6HM5FQ7DIOKALHERCSQCPDLAWMBXK3NEEKHDQU",
+        "seller": "GDW7KMIG7PBRZ7CAV6E55CKJCZU3JOPWOTW262C67DVHBIEPWNVOZQO3"
+      },
+      "termsHash": "400ccc5553c84a5456de750831413f10ed3c77ea1df879c871638e5ce33dbfaf",
+      "deliverable": null,
+      "disputeHash": null,
+      "responseHash": null,
+      "steps": [
+        {
+          "step": "create",
+          "actor": "buyer",
+          "label": "create",
+          "tx": "a41dcf65a66af208deac32c81de7e2a22632f6776dd4abf1bdd72f3fed294c4c",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a41dcf65a66af208deac32c81de7e2a22632f6776dd4abf1bdd72f3fed294c4c",
+          "ledger": 6553346,
+          "at": "2027-01-01T07:59:53.000Z"
+        },
+        {
+          "step": "fund",
+          "actor": "buyer",
+          "label": "fund",
+          "tx": "4ff5a95c9731341ce9235d0d008f254a4a4eef4363b82f2b8dc488a3c0b6542d",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4ff5a95c9731341ce9235d0d008f254a4a4eef4363b82f2b8dc488a3c0b6542d",
+          "ledger": 6553347,
+          "at": "2027-01-01T07:59:58.000Z"
+        }
+      ],
+      "withdrawals": {}
     }
   ],
   "activity": [
@@ -1946,6 +1999,27 @@
       "actor": "seller",
       "action": "withdrew 0.55 USDC",
       "tx": "78d3fd3474fb0f21578b3813afeeae94ad9f0e59553f4fac88b120d0674ebaf1"
+    },
+    {
+      "at": "2027-01-01T07:41:23.683Z",
+      "jobId": 0,
+      "actor": "owner",
+      "action": "faucet: funded owner account GDEYZS… with 0.05 Testnet USDC",
+      "tx": "867d108497871abe00b346a3395cb196ea5b89dbdfa591bcfb61ca230d0f8832"
+    },
+    {
+      "at": "2027-01-01T07:44:34.879Z",
+      "jobId": 1,
+      "actor": "agent",
+      "action": "paid 0.01 USDC for a paid API call (x402) on job 1",
+      "tx": "5cb837581be06f412d61e1ab20700be6095bf79e3f2968a74766a0b9542a6e11"
+    },
+    {
+      "at": "2027-01-01T08:00:00.212Z",
+      "jobId": 9,
+      "actor": "buyer",
+      "action": "job created and funded through the engine API",
+      "tx": "4ff5a95c9731341ce9235d0d008f254a4a4eef4363b82f2b8dc488a3c0b6542d"
     }
   ],
   "mandate": {

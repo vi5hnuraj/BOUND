@@ -84,3 +84,6 @@
 {"at":"2026-12-31T16:27:38.161Z","jobId":8,"actor":"seller","action":"answered the dispute and asked 75%","tx":"e91c90e912a8cd0c280fb0627927139be9f752cf2b2423a26ee13047f62f245b"}
 {"at":"2026-12-31T16:27:51.731Z","jobId":8,"actor":"arbiter","action":"ruled 70% to the seller by rule","tx":"4c37d315a0045e8e45315b170f2b0929a131ad896632a6a6ac6fb255eb156477"}
 {"at":"2026-12-31T16:28:03.972Z","jobId":8,"actor":"seller","action":"withdrew 0.55 USDC","tx":"78d3fd3474fb0f21578b3813afeeae94ad9f0e59553f4fac88b120d0674ebaf1"}
+{"at":"2027-01-01T07:41:23.683Z","jobId":0,"actor":"owner","action":"faucet: funded owner account GDEYZS… with 0.05 Testnet USDC","tx":"867d108497871abe00b346a3395cb196ea5b89dbdfa591bcfb61ca230d0f8832"}
+{"at":"2027-01-01T07:44:34.879Z","jobId":1,"actor":"agent","action":"paid 0.01 USDC for a paid API call (x402) on job 1","tx":"5cb837581be06f412d61e1ab20700be6095bf79e3f2968a74766a0b9542a6e11"}
+{"at":"2027-01-01T08:00:00.212Z","jobId":9,"actor":"buyer","action":"job created and funded through the engine API","tx":"4ff5a95c9731341ce9235d0d008f254a4a4eef4363b82f2b8dc488a3c0b6542d"}

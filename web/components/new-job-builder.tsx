@@ -257,6 +257,14 @@ export function NewJobBuilder({
         setError(engineError(engineUrl, response.status, body));
       } else {
         setCreated(body as Created);
+        // The card above now holds what was sent. Clear the form so the next
+        // job starts from a blank page instead of the previous terms.
+        setTitle('');
+        setSpec('');
+        setAmount(null);
+        setRows([{ ...EMPTY_ROW }]);
+        setDeliveryWindow('7200');
+        setReviewWindow('3600');
       }
     } catch (cause) {
       setError(

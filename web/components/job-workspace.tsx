@@ -198,7 +198,9 @@ export function JobWorkspace({ jobId, receiptFirst = false }: { jobId: number; r
                     ? 'The seller delivered, the buyer accepted inside the review window, and the contract credited the seller the amount minus the platform fee. Payment is pulled, not pushed: the seller withdraws it in its own transaction.'
                     : job.flow === 'refund'
                       ? 'The seller missed the delivery deadline. Anyone can close the job after that deadline, and the contract refunds the full amount to the buyer.'
-                      : 'The buyer disputed this job. No ruling is on record yet.'}
+                      : job.flow === 'open'
+                        ? 'The buyer funded this job and it is waiting on the seller. The amount sits in the escrow contract; nothing can move it until the seller delivers and the buyer accepts, a dispute is opened, or the delivery deadline passes.'
+                        : 'The buyer disputed this job. No ruling is on record yet.'}
                 </p>
                 <Rows>
                   {Object.entries(job.withdrawals).map(([key, value]) => (

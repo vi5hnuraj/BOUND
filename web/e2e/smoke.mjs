@@ -204,6 +204,36 @@ await check('/dashboard/new: adding a contains check adds the strings box and ch
   assert.deepEqual(terms.acceptanceCriteria[1].check.all, ['Hello, Alice', 'Bob']);
 });
 
+await check('/dashboard/new: a created job clears the form for the next one', async () => {
+  // The engine answers 201 without spending anything; this checks the UI only.
+  await page.route('**/api/jobs', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      status: 201,
+      json: {
+        jobId: 9,
+        termsHash: 'a'.repeat(64),
+        amount: '500000',
+        state: 'Funded',
+        transactions: { create: 'b'.repeat(64), fund: 'c'.repeat(64) },
+      },
+    }),
+  );
+  // A distinct amount proves the field went back to its own default, whatever
+  // that default is (the cap is read from the engine and may not have answered).
+  await page.getByLabel('Amount (USDC)').first().fill('0.02');
+  const create = page.getByRole('button', { name: 'Create and fund job' });
+  assert.ok(await create.isEnabled(), 'the form cannot be sent after fixing the amount');
+  await create.click();
+  await page.getByText('Job #9 created').waitFor({ timeout: 5000 });
+  // What was sent lives in the card; the fields start the next job blank.
+  assert.equal(await page.getByLabel('Title').inputValue(), '', 'title kept its text');
+  assert.equal(await page.getByLabel('Deliverable specification').inputValue(), '', 'specification kept its text');
+  assert.equal(await page.getByLabel('Criterion 1 text').inputValue(), '', 'criterion kept its text');
+  assert.notEqual(await page.getByLabel('Amount (USDC)').first().inputValue(), '0.02', 'amount kept the typed value');
+  await page.unroute('**/api/jobs');
+});
+
 await check('/console lists the referee route', async () => {
   await visit('/console');
   const text = await page.locator('body').innerText();

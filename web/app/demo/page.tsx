@@ -42,6 +42,9 @@ function outcome(job: Receipt, snapshot: Snapshot): string {
   if (job.flow === 'refund') {
     return `A ${job.amount} USDC job whose seller missed the delivery deadline. After the deadline, refund_expired returned the full amount to the buyer, who pulled ${exact(job.withdrawals['buyer'])} USDC.`;
   }
+  if (job.flow === 'open') {
+    return `A ${job.amount} USDC job the buyer opened and funded. The amount is held by the escrow contract, waiting on the seller to deliver.`;
+  }
   const delegated = snapshot.mandate?.jobId === job.jobId ? ` The delegated key ${actorLabel(snapshot, snapshot.mandate.agent)} opened and accepted it through the mandate contract.` : '';
   return `A clean ${job.amount} USDC delivery, accepted inside the review window.${delegated} The seller pulled ${exact(job.withdrawals['seller'])} USDC; the ${pct(snapshot.config.platformFeeBps)} platform fee stays a pull credit for the treasury.`;
 }

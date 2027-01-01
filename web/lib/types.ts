@@ -112,7 +112,9 @@ export type Arbitration = {
 
 export type Receipt = {
   jobId: number;
-  flow: 'dispute' | 'accept' | 'refund';
+  /// Which path the job took. `open` is a job that is funded and has not been
+  /// delivered, accepted, disputed or refunded yet.
+  flow: 'dispute' | 'accept' | 'refund' | 'open';
   title: string;
   amount: string;
   amountUnits: string;

@@ -173,8 +173,8 @@ export function MandatePanel({ mandate, snapshot }: { mandate: MandateInfo; snap
       <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line-2 bg-panel p-5">
         <p className="text-[15px] font-medium">Refused by the contract, never signed</p>
         <ul className="flex flex-1 flex-col gap-3">
-          {mandate.refusals.map((refusal) => (
-            <li key={refusal.expected} className="flex flex-1 flex-col items-start justify-center gap-2 rounded-xl border border-line bg-ink-2 p-3.5">
+          {mandate.refusals.map((refusal, index) => (
+            <li key={`${index}-${refusal.expected}`} className="flex flex-1 flex-col items-start justify-center gap-2 rounded-xl border border-line bg-ink-2 p-3.5">
               <Chip tone="fail">
                 <Icon name="x" className="h-3 w-3" />
                 {refusal.expected}

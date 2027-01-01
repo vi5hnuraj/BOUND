@@ -8,7 +8,7 @@ This file is for judges and for AI agents that clone the repository. Setup, comm
 cd web && npm install && npm run dev
 ```
 
-Open `http://127.0.0.1:3000`. The web app is read-only and needs no keys: it renders the recorded Testnet run from `engine/store/snapshot.json` (escrow contract `CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2`, mandate contract v2 `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T`, jobs 1–6 and 8 with real transaction hashes; the Agents page shows the agent mandate and the Give an agent a key panel, which needs the engine API below).
+Open `http://127.0.0.1:3000`. The web app is read-only and needs no keys: it renders the recorded Testnet run from `engine/store/snapshot.json` (escrow contract `CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2`, mandate contract v2 `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T`, jobs 1–6, 8 and 9 with real transaction hashes; the Agents page shows the agent mandate and the Give an agent a key panel, which needs the engine API below).
 
 ## One command to start the engine API
 
