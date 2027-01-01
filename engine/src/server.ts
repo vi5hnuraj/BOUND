@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 
 import { adjudicate, RefusalError } from './adjudicate.js';
 import { canonicalize, caseIntegrity, hashCanonical, hashText, type Criterion, type EvidenceCase, type JobTerms } from './canonical.js';
-import { Escrow } from './chain.js';
+import { ContractError, Escrow } from './chain.js';
 import { formatUnits, loadConfig, parseUnits, TESTNET_USDC_ISSUER, type Config } from './config.js';
 import { Mandate, MandateError, loadMandateConfig, type MandateRuntime } from './mandate.js';
 import { AmountLimiter, clientIp, RateLimiter, type TakeResult } from './limits.js';
@@ -805,7 +805,16 @@ export function startServer(escrow: Escrow, cfg: Config, options: { port?: numbe
 
       if (segments[0] === 'api' && segments[1] === 'jobs' && segments[2] && segments.length === 3 && method === 'GET') {
         const jobId = Number(segments[2]);
-        const job = await escrow.getJob(jobId);
+        const job = /^[1-9]\d{0,14}$/.test(segments[2])
+          ? await escrow.getJob(jobId).catch((error: unknown) => {
+              if (error instanceof ContractError) return null;
+              throw error;
+            })
+          : null;
+        if (!job) {
+          send(response, 404, { error: 'not_found', message: `no job ${segments[2]} on the contract` }, origin);
+          return;
+        }
         send(
           response,
           200,

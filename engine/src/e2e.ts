@@ -348,10 +348,12 @@ async function main(): Promise<void> {
         assert.ok(Array.isArray(response.body['activity']) && (response.body['activity'] as unknown[]).length > 0);
       });
 
-      await step('an unknown route returns 404', async () => {
-        const response = await api('GET', '/nope');
-        assert.equal(response.status, 404);
-        assert.equal(response.body['error'], 'not_found');
+      await step('an unknown route or job returns 404', async () => {
+        for (const route of ['/nope', '/api/jobs/999999999', '/api/jobs/abc']) {
+          const response = await api('GET', route);
+          assert.equal(response.status, 404, route);
+          assert.equal(response.body['error'], 'not_found');
+        }
       });
 
       await step('limiters: per-IP request count and amount caps slide with the window', () => {
