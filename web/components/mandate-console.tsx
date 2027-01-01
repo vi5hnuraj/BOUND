@@ -6,7 +6,7 @@ import { basicNodeSigner, type AssembledTransaction, type Result as ContractResu
 
 import { Client as MandateClient } from '@/lib/mandate-bindings';
 import { passkeyKit, relayPayloadFromAssembled, relayPayloadFromXdr, relayToEngine } from '@/lib/passkey';
-import { engineError } from '@/lib/engine';
+import { engineError, engineUnreachable } from '@/lib/engine';
 import { txUrl } from '@/lib/format';
 
 import { Icon } from './icons';
@@ -167,7 +167,7 @@ function chainMessage(error: unknown): string {
   return e?.message ?? String(error);
 }
 
-function friendly(error: unknown): string {
+function friendly(error: unknown, engineUrl: string): string {
   const raw = chainMessage(error);
   const code = /#(\d+)/.exec(raw)?.[1];
   const message = code && ERROR_NAMES[code] ? `${ERROR_NAMES[code]} (#${code}): ${raw}` : raw;
@@ -184,11 +184,12 @@ function friendly(error: unknown): string {
     return 'This browser has no smart account for that passkey. Pick another passkey, or create a new passkey owner.';
   }
   if (/NotAllowedError|timed out|abort|passkey|WebAuthn|credential/i.test(message)) {
-    return 'The passkey prompt was cancelled or timed out. Press the button again and approve with your passkey (passkeys need http://localhost:3000, not 127.0.0.1).';
+    const where = window.location.protocol === 'https:' ? '' : ' (passkeys need http://localhost:3000, not 127.0.0.1)';
+    return `The passkey prompt was cancelled or timed out. Press the button again and approve with your passkey${where}.`;
   }
   if (/not readable yet|not visible yet/i.test(message)) return 'The faucet is still funding the account. Try again in a moment.';
   if (/fetch failed|Failed to fetch|ERR_CONNECTION_REFUSED|ECONNREFUSED/i.test(message)) {
-    return 'Could not reach the engine or the network. Start the engine with "cd engine && npm run server" and try again.';
+    return engineUnreachable(engineUrl);
   }
   if (/insufficient/i.test(message)) return 'The faucet account does not have enough Testnet USDC right now. Use a smaller budget, or run the engine mandate demo to refill.';
   return message.slice(0, 300);
@@ -269,7 +270,7 @@ export function MandateConsole({
       setNotice(null);
     } catch (cause) {
       setPair(null);
-      setPairError(friendly(cause));
+      setPairError(friendly(cause, engineUrl));
     }
   }
 
@@ -300,7 +301,7 @@ export function MandateConsole({
       setPair(body.pair);
       setPairLink(`${window.location.origin}/agents/pair/${body.pair.code}`);
     } catch (cause) {
-      setError(friendly(cause));
+      setError(friendly(cause, engineUrl));
     } finally {
       setBusy(null);
     }
@@ -401,7 +402,7 @@ export function MandateConsole({
         extra: `Your smart account ${contractId} is controlled by your passkey. No seed phrase, no extension.`,
       });
     } catch (cause) {
-      setError(friendly(cause));
+      setError(friendly(cause, engineUrl));
     } finally {
       setBusy(null);
     }
@@ -421,7 +422,7 @@ export function MandateConsole({
       setFunded(null);
       setLive(null);
     } catch (cause) {
-      setError(friendly(cause));
+      setError(friendly(cause, engineUrl));
     } finally {
       setBusy(null);
     }
@@ -472,7 +473,7 @@ export function MandateConsole({
       await fetchState(agent);
     } catch (cause) {
       setLive(null);
-      setError(friendly(cause));
+      setError(friendly(cause, engineUrl));
     } finally {
       setBusy(null);
     }
@@ -619,7 +620,7 @@ export function MandateConsole({
         extra: `${usdc(usdBody.usdc)} Testnet USDC + XLM from Stellar Friendbot. The USDC trustline was signed in this browser.`,
       });
     } catch (cause) {
-      setError(friendly(cause));
+      setError(friendly(cause, engineUrl));
     } finally {
       setBusy(null);
     }
@@ -659,7 +660,7 @@ export function MandateConsole({
           if (!done.ok || !doneBody.pair) throw new Error(doneBody.message ?? doneBody.error ?? `The engine answered ${done.status}.`);
           setPair(doneBody.pair);
         } catch (cause) {
-          setPairError(`The mandate is on chain, but the pair request could not be marked approved: ${friendly(cause)}`);
+          setPairError(`The mandate is on chain, but the pair request could not be marked approved: ${friendly(cause, engineUrl)}`);
         }
       }
       setNotice({
@@ -668,7 +669,7 @@ export function MandateConsole({
         extra: `${usdc(budgetUnits)} USDC budget · ${usdc(dayUnits)} USDC per day · ${usdc(jobUnits)} USDC per job`,
       });
     } catch (cause) {
-      setError(friendly(cause));
+      setError(friendly(cause, engineUrl));
     } finally {
       setBusy(null);
     }
@@ -708,7 +709,7 @@ export function MandateConsole({
             : 'The unspent budget came back to your owner account',
       });
     } catch (cause) {
-      setError(friendly(cause));
+      setError(friendly(cause, engineUrl));
     } finally {
       setBusy(null);
     }

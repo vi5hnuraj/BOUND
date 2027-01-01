@@ -1,3 +1,10 @@
+/// The engine did not answer at all. A hosted one sleeps when idle; a local one has to be started.
+export function engineUnreachable(url: string): string {
+  return /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(url)
+    ? `Could not reach the engine at ${url}. Start it with "cd engine && npm run server" and try again.`
+    : 'The engine did not answer. It sleeps when nobody is using it, so wait a minute and try again.';
+}
+
 /// Why an engine call failed, in words. The engine puts a `message` (or, for a
 /// refused ruling, `reasons`) on every error it sends, so an answer without one
 /// came from some other program listening on the same port.

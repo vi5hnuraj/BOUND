@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { engineError } from '@/lib/engine';
+import { engineError, engineUnreachable } from '@/lib/engine';
 import { amount as usdcAmount, txUrl } from '@/lib/format';
 
 import { Icon } from './icons';
@@ -266,10 +266,8 @@ export function NewJobBuilder({
         setDeliveryWindow('7200');
         setReviewWindow('3600');
       }
-    } catch (cause) {
-      setError(
-        `Could not reach the engine at ${engineUrl}. Start it with "cd engine && npm run server" and try again. (${cause instanceof Error ? cause.message : String(cause)})`,
-      );
+    } catch {
+      setError(engineUnreachable(engineUrl));
     } finally {
       setBusy(false);
     }
