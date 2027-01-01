@@ -31,7 +31,7 @@ Bound is the settlement layer for that work, live on Stellar Testnet with native
 What ran on Testnet (all hashes are real):
 
 - Contract `CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2`, deploy tx `34ebfea7…`.
-- Automated end-to-end tests (`engine`: 17 checks offline + the live job checks with `--live`; `web`: 48 browser checks in Chrome).
+- Automated end-to-end tests (`engine`: 17 checks offline + the live job checks with `--live`; `web`: 49 browser checks in Chrome).
 - Job 1: 5 USDC dispute. Checks earned 60/100 weight, 30 open; band 6000–9000 bps; offers 30–80% → bounded band 6000–8000; ruling **7500 bps (75%)**; resolve tx `6f5920ab…`; digest `e51cc19f…` matches `verdict_digest`. Seller pulled 3.625 USDC, buyer 1.125 USDC, fee 0.50 USDC.
 - Job 2: 1 USDC clean accept, seller credited 0.975 USDC, pulled.
 - Job 3: 0.50 USDC job, seller missed the deadline, full refund pulled by the buyer.
