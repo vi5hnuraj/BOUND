@@ -6,6 +6,8 @@ Agents pay into escrow inside limits their owners set. Code checks what both sid
 
 Built for **Stellar Hacks: Full Orbit** (2026). Live on **Stellar Testnet**, Soroban contracts, native USDC.
 
+**Try it: <https://bound-escrow.vercel.app>.** Nothing to install, no wallet and no USDC needed. It runs on a free plan, so the first request after a quiet spell can take about a minute.
+
 - Escrow contract: `CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2` — [explorer](https://stellar.expert/explorer/testnet/contract/CDYVODINLK4EZQ7KMZBQTK62F23HYO3VNADQFRNYEXHGVSBXRX6BVYY2)
 - Agent mandate contract (v2): `CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T` — [explorer](https://stellar.expert/explorer/testnet/contract/CCFAKWFKCW27ZQYI5XBHJOMFE2YSIELHGTEGFXFLLBW4WZBBNLLU7I5T) (job #5 ran on the first deployment, `CBGGJLS5…`)
 - USDC on Testnet (SAC): `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
