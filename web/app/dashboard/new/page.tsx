@@ -59,7 +59,11 @@ export default function NewJobPage() {
           <Link href="/console" className="link">
             console
           </Link>
-          . Browser signing is not implemented: only the local engine holds the testnet keys.
+          . To pay from your own account, give an agent a budget on the{' '}
+          <Link href="/agents" className="link">
+            Agents
+          </Link>{' '}
+          page: you sign there with a passkey.
         </p>
       </Body>
     </>

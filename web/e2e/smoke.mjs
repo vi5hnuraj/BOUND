@@ -157,7 +157,8 @@ await check('/dashboard/new: terms hash preview updates when the terms change', 
   await page.route('**/health', (route) =>
     route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { hosted: true, limits: { publicJobMaxUsdc: '0.05' } } }),
   );
-  await visit('/dashboard/new');
+  const opened = await visit('/dashboard/new');
+  assert.ok(opened.includes('Paid by Bound\'s shared test account. No wallet needed.'), 'the form does not say who pays');
   await page.getByLabel('Title').fill('Small job');
   await page.waitForFunction(() => document.querySelector('input[inputmode="decimal"]')?.value === '0.05', null, { timeout: 5000 });
   await page.getByLabel('Deliverable specification').fill('One line.');

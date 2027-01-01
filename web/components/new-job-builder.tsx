@@ -439,9 +439,12 @@ export function NewJobBuilder({
 
       <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
         <Step n={3} title="Fund it">
+          <p className="rounded-2xl border border-ref-dim bg-ink-2 px-4 py-3.5 text-[14.5px] font-medium leading-relaxed text-ref">
+            Paid by Bound&apos;s shared test account. No wallet needed.
+          </p>
           <p className="text-[14.5px] leading-relaxed text-fg-2">
-            The engine creates the job and funds it from the buyer account in two Stellar Testnet transactions. It holds its
-            testnet keys locally in <code className="font-mono text-[13px]">engine/.env</code>; this page never sees them.
+            The engine creates the job and funds it in two Stellar Testnet transactions. It holds the test keys; this page never
+            sees them.
           </p>
           <button type="button" className="btn btn-ref w-full" disabled={problem !== null || busy} onClick={() => void submit()}>
             {busy ? 'Sending…' : 'Create and fund job'}
