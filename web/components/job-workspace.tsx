@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { dateTime, exact, heading, pct, prettyJson, when } from '@/lib/format';
 import type { Receipt, Snapshot } from '@/lib/types';
-import { actorLabel, getJobSafe } from '@/lib/view';
+import { actorLabel, getJobSafe, pastDeadline } from '@/lib/view';
 
 import { BandVisual } from './home/visuals';
 import { Icon } from './icons';
@@ -198,9 +198,11 @@ export function JobWorkspace({ jobId, receiptFirst = false }: { jobId: number; r
                     ? 'The seller delivered, the buyer accepted inside the review window, and the contract credited the seller the amount minus the platform fee. Payment is pulled, not pushed: the seller withdraws it in its own transaction.'
                     : job.flow === 'refund'
                       ? 'The seller missed the delivery deadline. Anyone can close the job after that deadline, and the contract refunds the full amount to the buyer.'
-                      : job.flow === 'open'
-                        ? 'The buyer funded this job and it is waiting on the seller. The amount sits in the escrow contract; nothing can move it until the seller delivers and the buyer accepts, a dispute is opened, or the delivery deadline passes.'
-                        : 'The buyer disputed this job. No ruling is on record yet.'}
+                      : pastDeadline(job)
+                        ? 'The buyer funded this job and the delivery deadline has passed with nothing delivered on record. Anyone can close it now, and the contract refunds the full amount to the buyer.'
+                        : job.flow === 'open'
+                          ? 'The buyer funded this job and it is waiting on the seller. The amount sits in the escrow contract; nothing can move it until the seller delivers and the buyer accepts, a dispute is opened, or the delivery deadline passes.'
+                          : 'The buyer disputed this job. No ruling is on record yet.'}
                 </p>
                 <Rows>
                   {Object.entries(job.withdrawals).map(([key, value]) => (

@@ -103,7 +103,9 @@ export default async function AgentPage({ params }: { params: Promise<{ owner: s
                       ? 'refunded after missed deadline'
                       : job.flow === 'accept'
                         ? 'accepted'
-                        : '—'}
+                        : job.flow === 'open'
+                          ? 'funded, nothing delivered yet'
+                          : '—'}
                 </td>
               </tr>
             ))}

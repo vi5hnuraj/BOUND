@@ -21,6 +21,11 @@ export function getJobSafe(jobId: number): { receipt: Receipt; snapshot: Snapsho
   }
 }
 
+/// A funded job whose seller can no longer deliver: the contract now refunds it.
+export function pastDeadline(job: Receipt): boolean {
+  return job.flow === 'open' && job.deliveryDeadline !== undefined && Date.now() / 1000 > job.deliveryDeadline;
+}
+
 export function actorLabel(snapshot: Snapshot, address: string): string {
   return roleName(snapshot, address);
 }

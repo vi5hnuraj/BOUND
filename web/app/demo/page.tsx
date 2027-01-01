@@ -5,7 +5,7 @@ import { Reveal } from '@/components/reveal';
 import { Bubble, Chip, KeyValue, NoSnapshot, Notice, PageHero, PanelHead, Rows, Section, SectionHead, Stat, StateChip } from '@/components/ui';
 import { amount, exact, pct, when } from '@/lib/format';
 import type { Receipt, Snapshot, Step } from '@/lib/types';
-import { actorLabel, snapshotSafe } from '@/lib/view';
+import { actorLabel, pastDeadline, snapshotSafe } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -43,7 +43,7 @@ function outcome(job: Receipt, snapshot: Snapshot): string {
     return `A ${job.amount} USDC job whose seller missed the delivery deadline. After the deadline, refund_expired returned the full amount to the buyer, who pulled ${exact(job.withdrawals['buyer'])} USDC.`;
   }
   if (job.flow === 'open') {
-    return `A ${job.amount} USDC job the buyer opened and funded. The amount is held by the escrow contract, waiting on the seller to deliver.`;
+    return `A ${job.amount} USDC job the buyer opened and funded. The amount is held by the escrow contract${pastDeadline(job) ? '. Nothing was delivered by the deadline on record, so the buyer can get all of it back' : ', waiting on the seller to deliver'}.`;
   }
   const delegated = snapshot.mandate?.jobId === job.jobId ? ` The delegated key ${actorLabel(snapshot, snapshot.mandate.agent)} opened and accepted it through the mandate contract.` : '';
   return `A clean ${job.amount} USDC delivery, accepted inside the review window.${delegated} The seller pulled ${exact(job.withdrawals['seller'])} USDC; the ${pct(snapshot.config.platformFeeBps)} platform fee stays a pull credit for the treasury.`;
