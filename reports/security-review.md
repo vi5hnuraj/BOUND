@@ -46,9 +46,9 @@ x402 paid transaction carries a USDC transfer from the mandate contract to the a
 - The engine listens on `ENGINE_HOST` (default `127.0.0.1`). CORS is limited to `ENGINE_ORIGINS`. For a public engine set
   `ENGINE_ADMIN_TOKEN`: routes that sign with a role key (deliver/accept/dispute/respond/withdraw, rule, engine-signed
   mandate writes) then need the header `x-engine-token`. The faucet, Friendbot, relayer, pair asks and small public
-  jobs stay open with in-memory per-IP limits (faucet 0.10 USDC and 3 requests per hour, and 0.50 USDC
+  jobs stay open with in-memory per-IP limits (faucet 0.25 USDC and 10 requests per hour, and 2.00 USDC
   per day for all visitors together, because an address can be faked behind some proxies; relayer and pair asks 10 per
-  hour; public jobs at most 0.05 USDC each, 2 per IP per hour, 0.25 USDC in total per day). Hosted mode only reduces
+  hour; public jobs at most 0.05 USDC each, 10 per IP per hour, 2.00 USDC in total per day). Hosted mode only reduces
   what a stranger can spend: the throwaway buyer key still holds a small balance, so do not put real money in it.
   The counters live in memory and reset on restart.
 - `POST /api/relay` (passkey relayer) accepts only one host function per request: mandate `set_mandate` or

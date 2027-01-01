@@ -55,7 +55,7 @@ The demo spends Testnet USDC from the buyer account. Fund the party accounts bef
 
 Base: `http://127.0.0.1:8787`. CORS is limited to `ENGINE_ORIGINS` (default `http://127.0.0.1:3000,http://localhost:3000`).
 
-Reads: `GET /health`, `/api/config`, `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate` (`?agent=G...`), `/paid/rule-analysis?jobId=1`.
+Reads: `GET /health`, `/api/config`, `/api/snapshot` (the live snapshot the web app reads first; it is also updated when the engine opens or funds a job), `/api/jobs`, `/api/jobs/:id`, `/api/cases`, `/api/cases/:id`, `/api/receipts`, `/api/activity`, `/api/mandate` (`?agent=G...`), `/paid/rule-analysis?jobId=1`.
 
 Writes: `POST /api/jobs` `{ title, deliverableSpec, amount, criteria, seller?, deliveryWindow?, reviewWindow? }`; `POST /api/jobs/:id/deliver` `{ content, uri? }`; `/accept`; `/dispute` `{ claim, offerBps }`; `/respond` `{ statement, askBps }`; `/withdraw` `{ who }`; `POST /api/rule/:id` `{ case?, relay? }`.
 
@@ -77,7 +77,7 @@ Refusals return JSON `{ error, message }` or `{ error: "refused", reasons }`.
 
 The engine runs in local mode or hosted mode. Local (default): `ENGINE_HOST=127.0.0.1`, no admin token, every route open. Hosted: set `ENGINE_ADMIN_TOKEN` (16+ chars), `ENGINE_HOST=0.0.0.0` (or the host address), `ENGINE_PUBLIC_URL=https://<engine host>` (used in the x402 challenge), `ENGINE_ORIGINS=https://<web host>`, and `TRUST_PROXY=1` behind a reverse proxy so the per-IP limits read the first `X-Forwarded-For` address. On the web host set `NEXT_PUBLIC_ENGINE_URL=https://<engine host>`. `GET /health` shows `hosted` and the active `limits`.
 
-Open to the public in hosted mode, limited per IP in a sliding window (`LIMIT_WINDOW_SECONDS`, default 3600): all reads; `POST /api/faucet` (`FAUCET_IP_MAX_USDC` 0.10, `FAUCET_IP_MAX_REQUESTS` 3, and `FAUCET_DAILY_USDC` 2.00 in total for all visitors in any 24 hours); `POST /api/faucet/friendbot` (5); `POST /api/relay` (`RELAY_IP_MAX` 10); `POST /api/pair` (`PAIR_IP_MAX` 10), `/api/pair/:code/{complete,cancel}`; `/facilitator/*`; and `POST /api/jobs` with a public cap: `PUBLIC_JOB_MAX_USDC` (0.05) per job, `PUBLIC_JOB_IP_MAX` (2) jobs per IP per window, `PUBLIC_JOB_DAILY_USDC` (2.00) in total per rolling day.
+Open to the public in hosted mode, limited per IP in a sliding window (`LIMIT_WINDOW_SECONDS`, default 3600): all reads; `POST /api/faucet` (`FAUCET_IP_MAX_USDC` 0.25, `FAUCET_IP_MAX_REQUESTS` 10, and `FAUCET_DAILY_USDC` 2.00 in total for all visitors in any 24 hours); `POST /api/faucet/friendbot` (5); `POST /api/relay` (`RELAY_IP_MAX` 10); `POST /api/pair` (`PAIR_IP_MAX` 10), `/api/pair/:code/{complete,cancel}`; `/facilitator/*`; and `POST /api/jobs` with a public cap: `PUBLIC_JOB_MAX_USDC` (0.05) per job, `PUBLIC_JOB_IP_MAX` (10) jobs per IP per window, `PUBLIC_JOB_DAILY_USDC` (2.00) in total per rolling day.
 
 Need `x-engine-token: <ENGINE_ADMIN_TOKEN>` in hosted mode: `POST /api/jobs/:id/{deliver,accept,dispute,respond,withdraw}`, `POST /api/rule/:id`, `POST /api/mandate`, `/api/mandate/{revoke,close,pay}`. A refusal is `401 { "error": "unauthorized" }` or `429 { "error": "rate_limited" }` with `Retry-After`. The counters live in the process memory and reset on restart; the pilot account is a throwaway Testnet key with a small balance.
 
