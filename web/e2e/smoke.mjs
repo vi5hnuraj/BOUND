@@ -129,6 +129,15 @@ await check('a dispute job shows the certified digest and SETTLED ON CHAIN', asy
   assert.ok(text.includes(`${job.arbitration.verdict.sellerAwardBps} bps`), 'award not shown');
 });
 
+await check('activity lists link only to jobs that have a page', async () => {
+  for (const route of ['/explorer', '/dashboard']) {
+    await visit(route);
+    const ids = await page.locator('a[href^="/explorer/"], a[href^="/dashboard/jobs/"]').evaluateAll((links) => links.map((link) => Number(link.getAttribute('href').split('/').pop())));
+    const dead = ids.filter((id) => !jobs.includes(id));
+    assert.equal(dead.length, 0, `${route} links to jobs with no page: ${[...new Set(dead)].join(', ')}`);
+  }
+});
+
 console.log('\n3. Interactions');
 await check('/play: proposing 9000 bps clamps to the band; 7500 bps stands', async () => {
   await visit('/play');

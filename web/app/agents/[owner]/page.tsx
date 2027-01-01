@@ -120,7 +120,7 @@ export default async function AgentPage({ params }: { params: Promise<{ owner: s
         {activity.length > 0 ? (
           <Panel>
             <PanelHead icon="activity" title="Activity on these jobs" />
-            <ActivityList entries={activity} base="/explorer" />
+            <ActivityList entries={activity} base="/explorer" recorded={snapshot.jobs.map((job) => job.jobId)} />
           </Panel>
         ) : null}
       </Body>

@@ -31,7 +31,8 @@ export function TablePanel({ head, children, minWidth = 640 }: { head?: ReactNod
 }
 
 /// What the agents signed, newest first.
-export function ActivityList({ entries, base }: { entries: ActivityEntry[]; base: '/explorer' | '/dashboard/jobs' }) {
+/// `recorded` holds the jobs that have a page. Entry job 0 is not about a job at all.
+export function ActivityList({ entries, base, recorded }: { entries: ActivityEntry[]; base: '/explorer' | '/dashboard/jobs'; recorded: number[] }) {
   if (entries.length === 0) return <p className="text-[14.5px] text-fg-3">No activity yet.</p>;
   return (
     <ul className="flex flex-col divide-y divide-line">
@@ -42,9 +43,13 @@ export function ActivityList({ entries, base }: { entries: ActivityEntry[]; base
             <span className="min-w-0 text-fg">{entry.action}</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-fg-3">
-            <Link href={`${base}/${entry.jobId}`} className="link !text-fg-2">
-              job #{entry.jobId}
-            </Link>
+            {recorded.includes(entry.jobId) ? (
+              <Link href={`${base}/${entry.jobId}`} className="link !text-fg-2">
+                job #{entry.jobId}
+              </Link>
+            ) : entry.jobId > 0 ? (
+              <span>job #{entry.jobId}</span>
+            ) : null}
             {entry.tx ? <Hash value={entry.tx} kind="tx" head={8} tail={6} /> : null}
             <span className="ml-auto">{ago(entry.at)}</span>
           </div>

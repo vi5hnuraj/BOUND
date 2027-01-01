@@ -108,7 +108,7 @@ export default function ExplorerPage() {
             </Panel>
             <Panel>
               <PanelHead icon="agent" title="Actor feed" />
-              <ActivityList entries={activity} base="/explorer" />
+              <ActivityList entries={activity} base="/explorer" recorded={snapshot.jobs.map((job) => job.jobId)} />
             </Panel>
           </div>
         </div>

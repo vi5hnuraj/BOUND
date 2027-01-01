@@ -101,7 +101,7 @@ export default function DashboardPage() {
                 Full feed
               </Link>
             </PanelHead>
-            <ActivityList entries={activity} base="/dashboard/jobs" />
+            <ActivityList entries={activity} base="/dashboard/jobs" recorded={snapshot.jobs.map((job) => job.jobId)} />
           </Panel>
 
           <div className="flex min-w-0 flex-col gap-5">
